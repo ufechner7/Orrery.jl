@@ -92,6 +92,8 @@ write(
   Modules = [SimulationLink]
   Private = false
   ```
+
+  MATLAB and Simulink are registered trademarks of The MathWorks, Inc.
   """)
 
 makedocs(;

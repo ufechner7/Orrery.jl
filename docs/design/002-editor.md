@@ -1,6 +1,6 @@
 # Design note 002: the graphical editor
 
-**Status:** first version built, then restyled to look and work like Simulink.
+**Status:** first version built, then restyled to look and work like the Simulink® editor.
 
 ## Shape
 
@@ -31,7 +31,7 @@ Julia checks it, runs it and writes the file.
 
 ## Look
 
-People coming from Simulink should feel at home, so the editor follows the same
+People who know the Simulink editor should feel at home, so this one follows the same
 conventions: a triangle for a gain, a round sum, `1/s` for an integrator, a black bar
 for a mux, open arrowheads on unconnected ports, a toolstrip, a library with pictures,
 a parameter dialog on double-click and dark scope windows.
@@ -64,7 +64,7 @@ renamed, copied or grouped. In Julia it is in `Model.signals`, one table for eac
 
 ## Workspace
 
-The rules follow Simulink, and are in `src/workspace.jl`.
+The rules follow those of Simulink models, and are in `src/workspace.jl`.
 
 - A name in a block means the model's own variable, or else a global variable of the
   workspace, normally `Main`. `load_model` does the same.
@@ -124,3 +124,5 @@ Several windows can show the same model.
 - Opening and saving through file dialogs needs Edge or Chrome. Other browsers fall
   back to uploading and downloading.
 - The page has no automated tests yet; the server and file format do.
+
+MATLAB and Simulink are registered trademarks of The MathWorks, Inc.

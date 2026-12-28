@@ -1,4 +1,4 @@
-# Working on a model file by name, as scripts do with a Simulink model.
+# Working on a model file by name, as scripts do with a Simulink® model.
 
 # The file is read again on every call, so it always has the latest values.
 function read_model(path, parameters, workspace)
@@ -45,7 +45,7 @@ function simulate(path::AbstractString; parameters = (;), workspace::Union{Nothi
     return simulate(model; stop, solver..., from..., options...)
 end
 
-"The same as [`simulate`](@ref), by its Simulink name."
+"The same as [`simulate`](@ref), by its Simulink® name."
 const sim = simulate
 
 for f in (:operspec, :findop, :trim, :operating_point, :linearise)

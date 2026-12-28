@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-The repository is named Orrery.jl, but the Julia package in it is still **`SimulationLink`** (`src/SimulationLink.jl`): block-diagram modelling and simulation in the style of Simulink, with a graphical editor, trimming, linearisation and C code generation.
+The repository is named Orrery.jl, but the Julia package in it is still **`SimulationLink`** (`src/SimulationLink.jl`): block-diagram modelling and simulation in the style of the Simulink® software, with a graphical editor, trimming, linearisation and C code generation.
 
 ## Commands
 
@@ -61,3 +61,15 @@ All of `src/` is one flat module, and the order of the `include`s in `src/Simula
 - `x`, `z`, `u`, `y` and `t` always mean continuous states, sampled states, inputs, outputs and time.
 - Internal variables that hold a physical quantity end in the unit: `altitude_m`, `speed_mps`, `angle_rad`, `frequency_radps`. Options, block settings, ports, result fields and model files use plain names, with the unit in their help text. `t`, `time` and lists of times are always in seconds.
 - British spelling, as in `linearise` and `Quantiser`.
+
+## Trademark rule: Simulink®
+
+- Simulink is a registered trademark of The MathWorks, Inc. Always use ®, never ™.
+- Spell it "Simulink" with a capital S and lowercase letters. Never hyphenate it or split it across lines.
+- Write the symbol directly after the name with no space, as the Unicode character `®` (for example `Simulink®`). Use `Simulink<sup>®</sup>` only where inline HTML is allowed. Save files as UTF-8.
+- Mark the first occurrence in the text and any prominent use, such as titles and headers. You don't need to mark every occurrence.
+- Use the name as an adjective before a generic noun (for example "Simulink® models"). Don't use it as a noun or verb, and don't add a possessive or plural form.
+- If a document mentions Simulink, end it with this notice: "MATLAB and Simulink are registered trademarks of The MathWorks, Inc."
+- Don't write `(r)` or `:tm:` as a substitute. Most renderers leave `(r)` as typed, and `:tm:` produces ™, which is the wrong symbol.
+
+MATLAB and Simulink are registered trademarks of The MathWorks, Inc.

@@ -1,4 +1,4 @@
-# Trim, linearise and fly the aircraft harness from a script, as with Simulink.
+# Trim, linearise and fly the aircraft harness from a script, as with Simulink® models.
 #
 # The harness has Inport blocks for what goes into the aircraft, Outport blocks for what
 # comes out, and linear analysis points marked on three of its wires. Open it with

@@ -17,7 +17,7 @@ How to build, simulate and analyse models with SimulationLink. For installation,
 - [Stopping, saving and going on](#stopping-saving-and-going-on)
 - [Flying the model in real time](#flying-the-model-in-real-time)
 - [Trim and linearise](#trim-and-linearise)
-- [Working from a script, as with Simulink](#working-from-a-script-as-with-simulink)
+- [Working from a script, as with Simulink® models](#working-from-a-script-as-with-simulink-models)
 - [C code for a flight computer](#c-code-for-a-flight-computer)
 - [Examples](#examples)
 - [When something goes wrong](#when-something-goes-wrong)
@@ -119,7 +119,7 @@ save_model("ramp.toml", model)
 open_editor(model)
 ```
 
-As in Simulink, the window shows the model itself, not a copy:
+As in the Simulink editor, the window shows the model itself, not a copy:
 
 - A change in the window changes `model`, so `simulate(model; stop = 5)` at the prompt uses it straight away.
 - A change to `model` at the prompt, such as `add!(model, "k", Gain(2))`, appears in the window within about a second. **Undo** takes it back.
@@ -351,7 +351,7 @@ simulate(model; stop = 5, method = "stiff")
 ```
 
 It can be 100 times faster on such a model, and is slower on others. Try both if unsure.
-It is like `ode15s` or `ode23t` in Simulink.
+It is like the Simulink solvers `ode15s` and `ode23t`.
 
 For steps of equal
 length, choose a fixed solver and a step in the toolbar, or in code:
@@ -468,7 +468,7 @@ far too much. Scale the result: 0.01 radian gives 0.01 times the curve.
 model, so that `linearise(model; at = point)` needs no names. An `Inport` there is 0 in a run,
 unless trim or your script gives it a value.
 
-## Working from a script, as with Simulink
+## Working from a script, as with Simulink® models
 
 Build a harness: a diagram with an `Inport` for each input of your system and an `Outport`
 for each output. Right-click a wire to mark it as a **linear analysis point**. Then do the
@@ -526,8 +526,8 @@ published values within 1%. The effects of the controls are typical values, not 
 Things that differ from MATLAB:
 
 - States, inputs and outputs can be named, not only numbered: `spec.inputs["throttle"]`.
-- Before the first and after the last time, an input keeps its nearest value. Simulink
-  extends the line.
+- Before the first and after the last time, an input keeps its nearest value. The
+  Simulink software extends the line.
 - All signals are recorded, not only the logged ones: `out["aircraft/lift"]`.
 - Give the same `parameters` to every call, or set the variables at the Julia prompt if the
   file has no value for them.
@@ -608,7 +608,7 @@ little from a normal run if the controller has a path without a sampled block.
 
 The test needs a C compiler: gcc or clang in the path, or on Windows gcc in WSL. Coverage needs gcc.
 
-| In Simulink | Here |
+| Simulink® feature | Here |
 |---|---|
 | Model in the loop: normal simulation | **Run**, or `simulate` |
 | Software in the loop: SIL mode and SIL/PIL Manager | **Test C code (SIL)**, or `sil_test` |
@@ -656,3 +656,5 @@ An example you change is not saved back. Use **Save as** to keep a copy. The aut
 | The editor looks the same after an update | Restart Julia |
 
 In code, `?` before a name shows its help, such as `?simulate` or `?PID`.
+
+MATLAB and Simulink are registered trademarks of The MathWorks, Inc.

@@ -81,7 +81,7 @@ window changes the model, so `simulate(model; stop = 5)` uses it straight away. 
 stays as it was before the mistake. Closing the window keeps the model. If the model was loaded from a file
 or saved to one, Save writes to that file.
 
-The editor shares the Julia workspace, like Simulink and MATLAB. A block can use any
+The editor shares the Julia workspace, like the Simulink® and MATLAB environments. A block can use any
 global variable you define at the prompt, such as `Kp = 3`, unless the model has its
 own variable of that name. Each run sets the variable `out` to a
 [`SimulationResult`](@ref), replacing any earlier value. Variables inside a function

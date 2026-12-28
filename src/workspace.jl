@@ -1,5 +1,5 @@
 # Sharing variables and results with the Julia workspace: the module where people
-# type at the prompt, normally `Main`. Like Simulink, a block looks for a name among
+# type at the prompt, normally `Main`. As in Simulink® models, a block looks for a name among
 # the model's own variables first, then in the workspace. `nothing` means no workspace.
 #
 # Everything goes through `invokelatest`, because the editor's server started before

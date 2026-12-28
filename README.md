@@ -17,7 +17,6 @@ https://github.com/user-attachments/assets/3e8debde-e612-40c1-a052-c89047886f3e
 ![The editor, with a motor speed controller and a plot of its result](docs/images/editor.jpg)
 
 SimulationLink is an independent project, not connected with or endorsed by MathWorks.
-MATLAB and Simulink are trademarks of The MathWorks, Inc.
 
 ## Install
 
@@ -49,7 +48,7 @@ controller that samples every 10 ms, with a 24 V limit. The motor speeds up to
 100 rad/s, and a load at 1 second slows it until the controller recovers. Double-click
 `motor` and `controller` to look inside, and try other values of `Kp`, `Ki` and `Ts`.
 
-The editor and the Julia prompt share one workspace, like Simulink and MATLAB:
+The editor and the Julia prompt share one workspace, like the Simulink® and MATLAB environments:
 
 ```julia
 Kp = 3                  # type Kp in a block to use it; run again after changing it
@@ -176,3 +175,5 @@ known solutions, but check them yourself before you rely on them. If you find a 
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+MATLAB and Simulink are registered trademarks of The MathWorks, Inc.
