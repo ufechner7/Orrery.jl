@@ -1,8 +1,8 @@
 module SILTests
 
 using SimulationLink, Test
-using SimulationLink: CCode, c_code, find_c_compiler, read_coverage, reaches_output,
-                      replace_controller, test_code
+using SimulationLink: CCode, Periodic, c_code, compare_samples, find_c_compiler, read_coverage,
+                      reaches_output, replace_controller, signal_slot, test_code
 using Random: Xoshiro
 
 connect_all!(model, connections...) = (foreach(c -> connect!(model, c), connections); model)
@@ -69,6 +69,32 @@ end
     @test c.missed ==
           [(line = 2, text = "if (a) {", reason = "a decision never went both ways"),
         (line = 3, text = "b = 1.0;", reason = "never ran")]
+end
+
+@testset "comparing infinite values and NaN" begin
+    model = Model("samples")
+    add!(model, "c", Clock())
+    add!(model, "z", ZeroOrderHold(1))
+    connect!(model, "c.out" => "z.in")
+    function run_with(samples)
+        result = simulate(model; stop = 2, step = 1)
+        for (k, t) in enumerate(result.time)
+            result.values[signal_slot(result, "z.out").range, k] .= samples[floor(Int, t) + 1]
+        end
+        return result
+    end
+    compare(a, b) = compare_samples(run_with(a), run_with(b), "z.out", Periodic(1), 1e-6)
+    agree(a, b) = (found = compare(a, b); found.largest <= found.allowed)
+    @test agree([Inf, 1, 2], [Inf, 1, 2]) && agree([NaN, -Inf, 2], [NaN, -Inf, 2])
+    @test agree([1, 2, 3], [1, 2, 3 + 1e-7]) && !agree([1, 2, 3], [1, 2, 3.1])
+    @test agree([0.0, 0, 0], [-0.0, 0, 1e-13]) && agree([NaN, NaN, NaN], [NaN, NaN, NaN])
+    # An infinite value does not hide other differences.
+    @test !agree([Inf, 1, 2], [0, 500, 7]) && !agree([Inf, 1, 2], [Inf, 1, 2.1])
+    @test compare([Inf, 1, 2], [Inf, 1, 2.1]).allowed ≈ 2.1e-6
+    for (a, b) in ((Inf, 5), (NaN, 5), (Inf, -Inf), (NaN, Inf)), (x, y) in ((a, b), (b, a))
+        found = compare([1, x, 2], [1, y, 2])
+        @test found.largest == Inf && found.at == 1 && found.allowed < 1
+    end
 end
 
 compiler = try

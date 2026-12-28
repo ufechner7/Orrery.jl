@@ -18,7 +18,8 @@ plot_signals(["model" => result.model, "C code" => result.code], "controller.vol
 ```
 
 It returns a [`SILResult`](@ref). `tolerance` is the largest difference allowed, as a part of the largest value
-of each signal. In both runs the controller reads its inputs once per step, as it would on its processor.
+of each signal. Infinite values and NaN do not count for this, and must be the same in both runs. In both runs the
+controller reads its inputs once per step, as it would on its processor.
 
 With `coverage`, the result also says which lines of the C never ran, and which decisions only ever went one
 way. Change the model or its inputs until they do, or that code is not tested. This needs gcc.
@@ -138,6 +139,12 @@ function Base.show(io::IO, result::SILResult)
     print(io, "SILResult(", result.passed ? "passed" : "failed", ")")
 end
 
+# Without a sign. Infinite if only one is finite, or if they are infinite or NaN in different ways.
+function sample_difference(expected, actual)
+    isequal(expected, actual) && return 0.0
+    return isfinite(expected) && isfinite(actual) ? abs(expected - actual) : Inf
+end
+
 # The largest difference of a signal at the samples, just after the C code has run.
 function compare_samples(model, code, name, rate, tolerance)
     start, stop = first(model.time), last(model.time)
@@ -145,10 +152,12 @@ function compare_samples(model, code, name, rate, tolerance)
     rows(result) = [searchsortedlast(result.time, t) for t in times]
     expected, actual = model.values[signal_slot(model, name).range, rows(model)],
     code.values[signal_slot(code, name).range, rows(code)]
-    difference = abs.(expected .- actual)
+    difference = sample_difference.(expected, actual)
     worst = argmax(difference)
-    # Rounding can leave a tiny value in place of a 0.
-    allowed = max(1e-12, tolerance * max(maximum(abs, expected), maximum(abs, actual)))
+    size_of(value) = isfinite(value) ? abs(value) : 0.0
+    largest = max(maximum(size_of, expected), maximum(size_of, actual))
+    # Rounding can leave a tiny value in place of a 0. An infinite difference is never allowed.
+    allowed = clamp(tolerance * largest, 1e-12, floatmax())
     return (;
         name = String(name), largest = difference[worst], at = times[worst[2]], allowed)
 end

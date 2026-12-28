@@ -92,7 +92,7 @@ async function testInLoop(subsystem, period, { onProblems, onRuns }) {
   showResult(name, answer);
 }
 
-const short = v => v === 0 ? "0" : String(Number(v.toPrecision(3)));
+const short = v => typeof v === "string" ? v : v === 0 ? "0" : String(Number(v.toPrecision(3)));
 const table = (titles, rows) => html("table", {}, html("tr", {}, ...titles.map(t => html("th", {}, t))),
   ...rows.map(row => html("tr", {}, ...row.map(cell => html("td", {}, cell)))));
 
@@ -106,7 +106,7 @@ function showResult(name, { passed, signals, steps, period, coverage, runs }) {
     html("p", {}, `The C code ran ${steps} steps of ${period} s.`),
     html("div", { class: "scroll" },
       table(["Signal", "Result", "Largest difference", "At (s)", "Allowed"], signals.map(s => [s.name, s.largest <= s.allowed ? "same" : "different",
-        short(s.largest), s.largest > 0 ? short(s.at) : "", short(s.allowed)])),
+        short(s.largest), s.largest !== 0 ? short(s.at) : "", short(s.allowed)])),
       html("h4", {}, "Coverage"),
       coverage ? html("p", {}, `${coverage.lines_run} of ${coverage.lines} lines ran, and ${coverage.branches_taken} of ${coverage.branches} branches were taken.`,
         coverage.missed.length ? " This run did not fully test the lines below. Change the model or its inputs so that it does." : "")

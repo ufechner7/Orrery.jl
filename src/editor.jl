@@ -560,7 +560,9 @@ function sil_document(session::EditorSession, doc, subsystem, period, place = Pl
     end
     keep_run!(session, result.model, "model")
     keep_run!(session, result.code, "C code")
-    return (; result.passed, result.signals, result.steps, result.period, result.coverage,
+    # The difference is infinite if only one of the two values is.
+    signals = [(; signal..., largest = to_json(signal.largest)) for signal in result.signals]
+    return (; result.passed, signals, result.steps, result.period, result.coverage,
         scopes = describe_scopes(model), runs = describe_runs(session))
 end
 

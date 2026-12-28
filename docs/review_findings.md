@@ -9,7 +9,7 @@ The [last section](#architecture-and-maintainability) is about the architecture 
 | # | Issue | Where | Effect |
 |---|---|---|---|
 | 1 | [`RateLimiter` misses a change of direction](#1-ratelimiter-misses-a-change-of-direction) | `blocks/history.jl` | Fixed |
-| 2 | [A SIL test can pass with wrong C code](#2-a-sil-test-can-pass-with-wrong-c-code) | `sil.jl` | Wrong result |
+| 2 | [A SIL test can pass with wrong C code](#2-a-sil-test-can-pass-with-wrong-c-code) | `sil.jl` | Fixed |
 | 3 | [Large whole numbers overflow in expressions](#3-large-whole-numbers-overflow-in-expressions) | `expressions.jl` | Wrong result |
 | 4 | [A fixed-step run can skip its last sample](#4-a-fixed-step-run-can-skip-its-last-sample) | `sampling.jl` | Wrong result |
 | 5 | [A `Relay` can start in the wrong position](#5-a-relay-can-start-in-the-wrong-position) | `blocks/signals.jl` | Wrong result |
@@ -55,8 +55,9 @@ the difference is NaN and the test fails.
 **Example:** In `compare_samples`, `[Inf, 1, 2]` from the model against `[0, 500, 7]` from the C code passes.
 `[Inf, 1, 2]` against itself fails.
 
-**Suggested fix:** Take the allowed difference from finite values only. Count equal values, including two NaNs, as no
-difference, and a finite value against one that is not finite as a failure.
+**Fixed** by taking the allowed difference from finite values only. Equal values, including two NaNs, count as no
+difference. If only one value is finite, or both are infinite or NaN in different ways, the difference is infinite
+and the test fails. The editor shows such a difference as `inf`.
 
 ### 3. Large whole numbers overflow in expressions
 
