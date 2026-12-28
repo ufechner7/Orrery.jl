@@ -8,7 +8,7 @@ The [last section](#architecture-and-maintainability) is about the architecture 
 
 | # | Issue | Where | Effect |
 |---|---|---|---|
-| 1 | [`RateLimiter` misses a change of direction](#1-ratelimiter-misses-a-change-of-direction) | `blocks/history.jl` | Wrong result |
+| 1 | [`RateLimiter` misses a change of direction](#1-ratelimiter-misses-a-change-of-direction) | `blocks/history.jl` | Fixed |
 | 2 | [A SIL test can pass with wrong C code](#2-a-sil-test-can-pass-with-wrong-c-code) | `sil.jl` | Wrong result |
 | 3 | [Large whole numbers overflow in expressions](#3-large-whole-numbers-overflow-in-expressions) | `expressions.jl` | Wrong result |
 | 4 | [A fixed-step run can skip its last sample](#4-a-fixed-step-run-can-skip-its-last-sample) | `sampling.jl` | Wrong result |
@@ -33,9 +33,16 @@ from rising to falling within a step, the condition does not change, so the solv
 **Example:** `Sine(amplitude = 2.0, frequency = 3.0)` into `RateLimiter(-1, 2)`, run with `simulate(m; stop = 10)`,
 is wrong by up to 0.31 compared with a reference in steps of 1e-5 s. A smaller `reltol` does not help.
 
-**Suggested fix:** Use two conditions for each element, one for each direction, as `Saturation` does. `Backlash`
-([src/blocks/signals.jl](../src/blocks/signals.jl#L226), line 226) also has one condition for both sides, although its
-help text asks for a small `maxstep`.
+**Fixed** by using two conditions for each element, one for each direction, as `Saturation` does. The error in the
+example is now below 2e-5.
+
+**Still open:**
+
+- If the input turns within a step while the limiter is not limiting, the limiter can still start limiting too late,
+  because it compares the input only with its output at the start of the step. `RateLimiter(-1, Inf)` with the same
+  input is wrong by up to 0.06, or 0.0001 with `maxstep = 0.01`.
+- `Backlash` ([src/blocks/signals.jl](../src/blocks/signals.jl#L226), line 226) also has one condition for both sides,
+  although its help text asks for a small `maxstep`.
 
 ### 2. A SIL test can pass with wrong C code
 

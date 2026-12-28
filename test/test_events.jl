@@ -197,6 +197,17 @@ end
     model = build(["s" => Sine(phase = pi / 2), "r" => RateLimiter(-0.5, 0.5)], ["s.out" => "r.in"])
     result = simulate(model; stop = 2, maxstep = 0.001)
     @test result["r.out"][end] ≈ cos(pi / 6) - 0.5 * (2 - pi / 6) atol = 2e-3
+    # From rising to falling at once, also in the middle of a step. Compared with short steps.
+    input(t) = 2sin(3t)
+    limited, step = [0.0], 1e-4
+    for k in 1:100_000
+        push!(limited, clamp(input(k * step), last(limited) - step, last(limited) + 2step))
+    end
+    model = build(
+        ["s" => Sine(amplitude = 2, frequency = 3), "r" => RateLimiter(-1, 2)], ["s.out" => "r.in"])
+    result = simulate(model; stop = 10)
+    expected = [limited[round(Int, t / step) + 1] for t in result.time]
+    @test result["r.out"] ≈ expected atol = 1e-3 norm = x -> maximum(abs, x)
 end
 
 @testset "derivative and filters" begin

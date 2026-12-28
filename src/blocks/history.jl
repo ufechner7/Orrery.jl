@@ -59,8 +59,8 @@ end
 inports(block::RateLimiter) = (Port(:in; size = block.size),)
 outports(block::RateLimiter) = (Port(:out; size = block.size),)
 
-# Memory: the time of the last step, then for each element its output and whether it
-# was being limited.
+# Memory: the time of the last step, then for each element its output and how it was being
+# limited: 1 while rising, -1 while falling, or 0.
 initial_discrete(block::RateLimiter) = zeros(1 + 2 * prod(block.size))
 
 function start!(x, z, block::RateLimiter, u, t)
@@ -87,21 +87,26 @@ end
 
 resume!(z, ::RateLimiter, timeOff_s) = (z[1] += timeOff_s; nothing)
 
-condition_count(block::RateLimiter) = prod(block.size)
+# Two conditions for each element, limited while rising and while falling, so that the solver
+# also stops where one follows the other within a step.
+condition_count(block::RateLimiter) = 2 * prod(block.size)
 function limited(block::RateLimiter, z, k, u, t)
-    t > z[1] || return z[2k + 1] > 0      # no time has passed, so nothing has changed
+    t > z[1] || return Int(z[2k + 1])      # no time has passed, so nothing has changed
     low, high = reach(block, z, k, t)
-    return !(low <= u[1][k] <= high)
+    return u[1][k] > high ? 1 : u[1][k] < low ? -1 : 0
 end
 function conditions!(on, block::RateLimiter, x, z, u, t)
-    (foreach(k -> on[k] = limited(block, z, k, u, t), eachindex(on)); nothing)
+    for k in 1:prod(block.size)
+        direction = limited(block, z, k, u, t)
+        on[2k - 1], on[2k] = direction > 0, direction < 0
+    end
 end
 
 function accept!(z, block::RateLimiter, x, u, t)
     for k in 1:prod(block.size)
-        nowLimited = limited(block, z, k, u, t)
+        direction = limited(block, z, k, u, t)
         z[2k] = clamp(u[1][k], reach(block, z, k, t)...)
-        z[2k + 1] = nowLimited
+        z[2k + 1] = direction
     end
     z[1] = t
     return nothing
