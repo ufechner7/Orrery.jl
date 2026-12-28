@@ -113,15 +113,22 @@ function evaluate_expression(text::AbstractString, lookup)
     number = as_number(value)
     number === nothing &&
         throw(ArgumentError("`$text` does not give a number, vector or matrix"))
-    return number
+    # Some settings need a whole number, such as a size or a port.
+    return number isa Real && isinteger(number) && abs(number) <= maxintfloat() ? Int(number) : number
 end
+
+# Everything is worked out in Float64, as in a `Formula`, because whole numbers would overflow.
+in_floats(value) = value
+in_floats(value::Real) = Float64(value)
+in_floats(value::AbstractArray{<:Real}) = Float64.(value)
+in_floats(value::Union{Bool, AbstractArray{Bool}}) = value
 
 function expression_value(node, lookup)
     value(x) = expression_value(x, lookup)
-    node isa Real && !(node isa Bool) && return node
+    node isa Real && !(node isa Bool) && return in_floats(node)
     if node isa Symbol
         found = lookup(string(node))
-        found isa NotDefined || return found
+        found isa NotDefined || return in_floats(found)
         haskey(FORMULA_CONSTANTS, node) && return FORMULA_CONSTANTS[node]
         node === :inf && return Inf
         throw(ArgumentError("there is no variable named `$node` in the model or the Julia workspace"))
@@ -141,9 +148,9 @@ function expression_value(node, lookup)
             sort!([string(k) for k in keys(FORMULA_FUNCTIONS) if Base.isidentifier(k)]); limit = 50))"))
     elseif node.head === :ref
         indices = map(value, arguments[2:end])
-        all(i -> i isa Integer, indices) ||
+        all(i -> i isa Real && isinteger(i), indices) ||
             throw(ArgumentError("in `$node`, the element numbers must be whole"))
-        return value(arguments[1])[indices...]
+        return value(arguments[1])[Int.(indices)...]
     elseif node.head === Symbol("'")
         return permutedims(value(arguments[1]))
     elseif node.head in (:vect, :hcat)

@@ -21,6 +21,41 @@ end
     @test expression_names("[wn^2, sin(z)]") == Set(["wn", "z"])
 end
 
+@testset "whole numbers" begin
+    # They do not overflow, and give what a formula gives.
+    @test value("10000000000 * 10000000000") == 1e20
+    @test value("a * a"; a = 10^10) == 1e20 && value("a .* a"; a = [10^10, 2]) == [1e20, 4]
+    @test value("9223372036854775807 + 1") == 2.0^63
+    @test value("-a - 2"; a = typemax(Int)) == -2.0^63
+    @test value("[10000000000, 1] * 10000000000") == [1e20, 1e10]
+    @test isnan(value("mod(5, 0)")) && isnan(value("rem(5, 0)"))
+    # A whole result can still be used as a size, a count or an element number.
+    @test value("2 * n"; n = 3) === 6 && value("n / 2"; n = 6) === 3
+    @test value("A[n - 1]"; A = [5, 6, 7], n = 3) === 6
+    @test value("n / 4"; n = 6) === 1.5
+    @test_throws "must be whole" value("A[1.5]"; A = [5, 6])
+    @test_throws "cannot work out" value("A[3]"; A = [5, 6])
+    path = joinpath(mktempdir(), "t.toml")
+    write(path, """
+    format_version = 1
+    name = "t"
+    [variables]
+    n = 3
+    [[blocks]]
+    name = "m"
+    type = "Mux"
+    inputs = { expr = "n - 1" }
+    [[blocks]]
+    name = "r"
+    type = "Noise"
+    seed = { expr = "2 * n" }
+    size = { expr = "n" }
+    """)
+    model = load_model(path)
+    @test length(SimulationLink.inports(model.blocks[1])) == 2
+    @test model.blocks[2].seed == 6 && model.blocks[2].size == (3,)
+end
+
 @testset "what is refused" begin
     for (text, message) in ("run(1)" => "unknown function `run`", "f +" => "cannot read",
         "x" => "no variable named `x`", "`ls`" => "only arithmetic", "a = 1" => "only arithmetic",

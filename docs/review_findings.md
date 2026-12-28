@@ -10,7 +10,7 @@ The [last section](#architecture-and-maintainability) is about the architecture 
 |---|---|---|---|
 | 1 | [`RateLimiter` misses a change of direction](#1-ratelimiter-misses-a-change-of-direction) | `blocks/history.jl` | Fixed |
 | 2 | [A SIL test can pass with wrong C code](#2-a-sil-test-can-pass-with-wrong-c-code) | `sil.jl` | Fixed |
-| 3 | [Large whole numbers overflow in expressions](#3-large-whole-numbers-overflow-in-expressions) | `expressions.jl` | Wrong result |
+| 3 | [Large whole numbers overflow in expressions](#3-large-whole-numbers-overflow-in-expressions) | `expressions.jl` | Fixed |
 | 4 | [A fixed-step run can skip its last sample](#4-a-fixed-step-run-can-skip-its-last-sample) | `sampling.jl` | Wrong result |
 | 5 | [A `Relay` can start in the wrong position](#5-a-relay-can-start-in-the-wrong-position) | `blocks/signals.jl` | Wrong result |
 | 6 | [`maxstep` discards the solver in the file](#6-maxstep-discards-the-solver-in-the-file) | `scripts.jl` | Wrong solver |
@@ -69,7 +69,8 @@ become `Float64`, and the same text gives the correct answer.
 **Example:** `{ expr = "10000000000 * 10000000000" }` gives 7766279631452241920 instead of 1e20. For the same reason,
 `mod(5, 0)` throws a `DivideError`, where a `Formula` gives NaN.
 
-**Suggested fix:** Calculate in `Float64`, and convert back to a whole number only where a setting needs one.
+**Fixed** by calculating in `Float64`. A single whole result up to 2^53 is converted back to a whole number, because
+settings such as a size or a port need one. Element numbers may now also be calculated, such as `A[n / 2]`.
 
 ### 4. A fixed-step run can skip its last sample
 
