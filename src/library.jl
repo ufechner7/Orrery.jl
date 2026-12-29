@@ -335,7 +335,7 @@ register_block!(
     build = Gravity, values = block -> (string(block.model),))
 
 register_block!(Atmosphere; category = "Flight",
-    summary = "Density, pressure, temperature and speed of sound of the standard atmosphere, up to 20 km",
+    summary = "Density, pressure, temperature and speed of sound of the standard atmosphere, up to 84.8 km",
     settings = [Setting("temperature_offset", :number, 0.0,
         "Added to the standard temperature, such as 15 for a hot day"; label = "Temperature offset (K)")],
     build = offset -> Atmosphere(; temperature_offset = offset), values = block -> (block.temperature_offset,))

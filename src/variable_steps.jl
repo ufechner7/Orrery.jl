@@ -139,7 +139,10 @@ end
 # repeat the step to end there. Until then, blocks see only times before the event.
 function finish_step!(run::VariableRun, segmentEnd_s)
     (; simulation, solver, window) = run
-    if !changed_at(run, states(run), solver.t)
+    changed = changed_at(run, states(run), solver.t)
+    before_s, after_s = changed ? find_event(run) : (solver.t, solver.t)
+    stop_at_turn!(run, before_s, segmentEnd_s) && return nothing
+    if !changed
         record!(simulation, states(run), solver.t, seen(window, solver.t))
         run.repeats = 0
         run.quietSteps += 1
@@ -152,7 +155,6 @@ function finish_step!(run::VariableRun, segmentEnd_s)
         return nothing
     end
 
-    before_s, after_s = find_event(run)
     run.quietSteps = 0
     # Switching back and forth without end, as dry friction or on-off control can.
     # Its error never gets small, so accept that, take short steps, and do not go back.
@@ -191,6 +193,82 @@ function find_event(run::VariableRun)
         changed_at(run, states_at(run, middle_s), middle_s) ? (after_s = middle_s) :
         (before_s = middle_s)
     end
+end
+
+# If a value that a block watches turned during the step, before `limit_s`, repeat the step to end there. Then
+# the block has seen the highest or lowest point. Returns whether the step is repeated.
+function stop_at_turn!(run::VariableRun, limit_s, segmentEnd_s)
+    (; compiled, solver) = run
+    (isempty(compiled.turners) || solver.opts.force_dtmin || run.repeats >= 4) &&
+        return false
+    turn_s = find_turn(run, solver.tprev, limit_s)
+    turn_s === nothing && return false
+    run.repeats += 1
+    wasAtEvent = solver.t >= run.eventTime_s
+    go_back!(run, solver.tprev, segmentEnd_s)
+    wasAtEvent && add_tstop!(solver, run.eventTime_s)
+    add_tstop!(solver, turn_s)
+    return true
+end
+
+const TURN_SAMPLES = 9      # in a step, to look for turns
+
+# The first time between two others where a watched value turns, or `nothing`. A turn counts only if it is
+# further than the tolerance from the values on both sides, so one at the end of a step does not.
+function find_turn(run::VariableRun, from_s, to_s)
+    (; compiled, solver) = run
+    values_at(t) = turning_values!(compiled, states_at(run, t), seen(run.window, t))
+    times = range(from_s, to_s; length = TURN_SAMPLES)
+    allunique(times) || return nothing
+    samples = reduce(hcat, copy(values_at(t)) for t in times)
+    first_s = nothing
+    for (i, row) in enumerate(eachrow(samples))
+        tolerance = solver.opts.abstol + solver.opts.reltol * maximum(abs, row)
+        maximum(row) - minimum(row) > tolerance || continue
+        slopes = sample_slopes(row)
+        for k in 1:(TURN_SAMPLES - 1)
+            slopes[k] != 0 && slopes[k] * slopes[k + 1] <= 0 || continue
+            sign = slopes[k] > 0 ? 1 : -1       # 1 for a highest point
+            t = highest_point(t -> sign * values_at(t)[i],
+                times[max(k - 1, 1)], times[min(k + 2, TURN_SAMPLES)])
+            top = sign * values_at(t)[i]
+            isTurn = top - minimum(j -> sign * row[j], 1:k) > tolerance &&
+                     top - minimum(j -> sign * row[j], (k + 1):TURN_SAMPLES) > tolerance
+            isTurn || continue
+            first_s = first_s === nothing ? t : min(first_s, t)
+            break
+        end
+    end
+    # Just past the turn. Exactly there, an input and a limit that touch it could change places many times
+    # by rounding alone. The value is still the same to about 1e-8 of its change in the step.
+    return first_s === nothing ? nothing : min(first_s + 1e-4 * (to_s - from_s), to_s)
+end
+
+# The slope at each of some even samples, exact for a parabola.
+function sample_slopes(values)
+    inner = [(values[k + 1] - values[k - 1]) / 2 for k in 2:(length(values) - 1)]
+    return [2 * (values[2] - values[1]) - inner[1]; inner;
+            2 * (values[end] - values[end - 1]) - inner[end]]
+end
+
+# Where a function that rises and then falls is highest, by golden section.
+function highest_point(value, low_s, high_s)
+    ratio = (sqrt(5) - 1) / 2
+    smallest_s = 1e-5 * (high_s - low_s)
+    left_s, right_s = high_s - ratio * (high_s - low_s), low_s + ratio * (high_s - low_s)
+    left, right = value(left_s), value(right_s)
+    while high_s - low_s > max(smallest_s, 4eps(high_s))
+        if left > right
+            high_s, right_s, right = right_s, left_s, left
+            left_s = high_s - ratio * (high_s - low_s)
+            left = value(left_s)
+        else
+            low_s, left_s, left = left_s, right_s, right
+            right_s = low_s + ratio * (high_s - low_s)
+            right = value(right_s)
+        end
+    end
+    return (low_s + high_s) / 2
 end
 
 # Go back to a time during the last step. It must be a stop again if one was passed.

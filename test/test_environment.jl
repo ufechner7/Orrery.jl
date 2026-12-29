@@ -18,6 +18,17 @@ end
     @test air(0) ≈ [1.225, 101325, 288.15, 340.294] rtol = 1e-4
     @test air(11000) ≈ [0.36392, 22632, 216.65, 295.07] rtol = 1e-4
     @test air(5000) ≈ [0.7364, 54020, 255.65, 320.5] rtol = 1e-3
+    # From table I of the U.S. Standard Atmosphere, 1976, at the start of each layer.
+    for (altitude, temperature, pressure) in (
+        (20_000, 216.65, 5474.9), (32_000, 228.65, 868.02), (47_000, 270.65, 110.91),
+        (51_000, 270.65, 66.939), (71_000, 214.65, 3.9564), (84_852, 186.946, 0.3734))
+        for near in (-1e-6, 0, 1e-6)
+            _, p, T, a = air(altitude + near)
+            @test [p, T, a] ≈ [pressure, temperature, sqrt(1.4 * 287.05287 * temperature)] rtol = 2e-4
+        end
+    end
+    @test air(25_000)[3] ≈ 221.65 && air(25_000; temperature_offset = 10)[3] ≈ 231.65
+    @test all(isfinite, air(300_000))
     # A hot day: the same pressure, and less dense air.
     hot = air(0; temperature_offset = 20)
     @test hot[2:3] ≈ [101325, 308.15]

@@ -127,6 +127,14 @@ function run_derivatives!(runner::BlockRunner)
         nothing)
 end
 
+# Values of a block that does not run stay constant, so they have no turns.
+function run_turning!(runner::BlockRunner, values)
+    fill!(values, 0)
+    runner.gate.active &&
+        turning_values!(values, runner.block, runner.z, runner.u, runner.clock[])
+    return nothing
+end
+
 # Nothing happens in a block that does not run, nor when it starts.
 function run_conditions!(runner::BlockRunner, wasOn, mode)
     runner.gate.active || return (copyto!(runner.on, wasOn); nothing)
@@ -178,7 +186,10 @@ struct CompiledModel
     on::Vector{Bool}                  # conditions of all blocks, as last evaluated
     wasOn::Vector{Bool}              # the same, after the last event
     watchers::Vector{Tuple{BlockRunner, UnitRange{Int}}}   # blocks with conditions
+    turning::Vector{Float64}          # values whose turns matter, as last evaluated
+    turners::Vector{Tuple{BlockRunner, UnitRange{Int}}}    # blocks with such values
     largestStep_s::Float64
+    usualStep_s::Float64              # the longest one if the user does not choose
     names::Vector{String}             # of the block of each runner
     owner::Vector{Int}                # the runner that computes each signal
     kept::Vector{Float64}             # all signals as last recorded
@@ -225,6 +236,7 @@ function compile(model::Model; form = identity)
 
     runners = BlockRunner[]
     watchers = Tuple{BlockRunner, UnitRange{Int}}[]
+    turning, turners = Float64[], Tuple{BlockRunner, UnitRange{Int}}[]
     order, owner = sorted_blocks(model), zeros(Int, signalCount)
     kept, always = zero(signals), always_on()
     for i in order
@@ -244,6 +256,11 @@ function compile(model::Model; form = identity)
         gate === always || push!(gate.members, runners[end])
         foreach(j -> owner[outputSlots[(i, j)].range] .= length(runners), eachindex(outports(block)))
         isempty(conditionRanges[i]) || push!(watchers, (runners[end], conditionRanges[i]))
+        if every == 0 && turn_count(block) > 0
+            append!(turning, zeros(turn_count(block)))
+            push!(turners, (
+                runners[end], (length(turning) - turn_count(block) + 1):length(turning)))
+        end
     end
 
     # An input is stored where its source is. If a block has an input and an
@@ -265,7 +282,9 @@ function compile(model::Model; form = identity)
     times = Float64[t for block in model.blocks for t in switch_times(block)]
     return CompiledModel(
         runners, signals, x, dx, clock, slots, sort!(unique!(times)), base_s, multiples,
-        on, copy(on), watchers, minimum(largest_step, model.blocks; init = Inf),
+        on, copy(on), watchers, turning, turners,
+        minimum(largest_step, model.blocks; init = Inf),
+        minimum(usual_step, model.blocks; init = Inf),
         model.names[order], owner, kept, filter(runner -> runner.block isa GateControl, runners),
         form === identity ? :step : :follow)
 end
@@ -346,6 +365,13 @@ end
 function conditions_changed!(compiled::CompiledModel, x, t, mode = compiled.usualMode)
     evaluate_outputs!(compiled, x, t, mode)
     return current_conditions(compiled, mode) != compiled.wasOn
+end
+
+# Evaluate the model and the values whose turns matter.
+function turning_values!(compiled::CompiledModel, x, t)
+    evaluate_outputs!(compiled, x, t)
+    foreach(((runner, range),) -> run_turning!(runner, view(compiled.turning, range)), compiled.turners)
+    return compiled.turning
 end
 
 # All conditions, now. The model must have been evaluated.

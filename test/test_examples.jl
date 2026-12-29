@@ -72,7 +72,10 @@ const CHECKS = Dict(
         example -> isapprox(example.out["speed"][end],
             fall_by_hand(example.out["altitude"][end]); rtol = 0.03) &&
                    example.fastest_mps > 1.4 * example.out["speed"][end],
-    "21_real_time.jl" => example -> isapprox(example.out["level"][end], 1; atol = 0.1))
+    "21_real_time.jl" => example -> isapprox(example.out["level"][end], 1; atol = 0.1),
+    "22_external_simulator.jl" =>
+        example -> isapprox(example.out["x"][end], example.cart.position_m; atol = 1e-12) &&
+                   isapprox(example.cart.position_m, 1; atol = 0.15))
 
 # The speed at which the drag equals the weight.
 fall_by_hand(altitude) = sqrt(2 * 80 * 9.80 / (1.225 * exp(-altitude / 9500) * 0.7))

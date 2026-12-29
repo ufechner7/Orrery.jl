@@ -9,6 +9,7 @@ How to build, simulate and analyse models with SimulationLink. For installation,
 - [Variables and the Julia workspace](#variables-and-the-julia-workspace)
 - [Models in Julia code](#models-in-julia-code)
 - [Your own calculations](#your-own-calculations)
+- [Vectors, matrices and buses](#vectors-matrices-and-buses)
 - [Subsystems](#subsystems)
 - [Sampled systems](#sampled-systems)
 - [Keeping signals](#keeping-signals)
@@ -129,7 +130,7 @@ As in the Simulink editor, the window shows the model itself, not a copy:
 - A block that uses a variable, such as `Kp`, takes a new value of it when you go back to the window, or change or run the model there.
 - **New**, **Open** and **Examples** show another model in the window. `model` then stays as it was.
 
-A block of [your own type](#your-own-calculations) must be registered with `register_block!` to be shown.
+A block of [your own type](#your-own-type-of-block) must be registered with `register_block!` to be shown.
 
 ### Files
 
@@ -161,6 +162,45 @@ end
 
 The function stays in your own Julia session or file. A model stores only its name, so
 opening a model from someone else never runs code that came with it.
+
+### Your own type of block
+
+For a model with states, build it from blocks, or write a type of block in Julia:
+
+- **From equations:** give the block its states and their rates of change, and the solver of SimulationLink does the rest.
+  See [15_new_block.jl](../examples/features/15_new_block.jl).
+- **Around a simulator with its own solver**, such as a model from another package: make a sampled block that calls it once per
+  period. The block outputs the state at each sample, and the simulator then takes a step with the inputs of that sample. See
+  [22_external_simulator.jl](../examples/features/22_external_simulator.jl), and [park_kite.jl](../examples/kite/park_kite.jl)
+  for a kite.
+
+A block around a simulator has limits. Trimming and linearising do not see the motion inside it, a run cannot go on from
+a saved state unless the block restores the simulator, and it cannot be written as C.
+
+## Vectors, matrices and buses
+
+A signal is a number, a vector or a matrix, and one wire carries all of it. Each port has a fixed size, given by the
+settings of its block. Two ports can be connected only if their sizes are the same.
+
+- **Make one:** a `Constant` takes `[1, 2, 3]` or `[1, 2; 3, 4]`. Many other blocks have a **Signal size** setting: `3` for a
+  3-vector, `[3, 3]` for a matrix.
+- **Join and split vectors:** `Mux` and `Demux`. A `Selector` picks elements by number.
+- **Use elements in a formula:** `Formula("hypot(w[1], w[2])"; inputs = "w[3]")`.
+- **In a block of your own:** give the port a size, such as `Port(:wind; size = (3, 44))` for the wind vector at 44 points. In
+  `outputs!`, that input is then a 3×44 matrix.
+
+A **bus** carries many named signals on one wire. A `BusCreator` joins them and a `BusSelector` takes some out by name:
+
+```julia
+signals = "position[3], velocity[3], mass"
+add!(model, "join", BusCreator(signals))
+add!(model, "pick", BusSelector(signals, "mass, position"))
+connect!(model, "join.bus" => "pick.bus")       # then use "pick.mass" and "pick.position"
+```
+
+Both blocks need the same list of signals. A bus holds numbers only, so to send a Julia struct, name the fields you need as signals.
+
+In the results, the first dimension is time: `out["join.position"][end, :]` is the last position.
 
 ## Subsystems
 

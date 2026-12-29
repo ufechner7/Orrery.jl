@@ -1,7 +1,5 @@
 # Design note 001: the simulation engine
 
-**Status:** approved for Phase 1.
-
 This note covers the three things every block depends on: the block interface,
 signals and timing. They are expensive to change later.
 
@@ -13,7 +11,7 @@ signals and timing. They are expensive to change later.
 - Let users write their own blocks in a few lines of plain Julia.
 - Allow trimming and linearisation without redesigning blocks.
 
-**Not in Phase 1:** solving algebraic loops, variable-size signals, physical (acausal) components, C code generation.
+**Not supported:** solving algebraic loops, variable-size signals and physical (acausal) components.
 
 ## 1. Block interface
 
@@ -35,9 +33,12 @@ given by functions, and a block defines only the ones it needs.
 | `condition_count(b)` | How many conditions the solver must watch | 0 |
 | `conditions!(on, b, x, z, u, t)` | Say which conditions hold | does nothing |
 | `event!(x, b, k, on, z, u, t)` | Change `x` when condition `k` has changed | does nothing |
+| `turn_count(b)` | How many values the solver must watch for a turn | 0 |
+| `turning_values!(values, b, z, u, t)` | Compute those values | does nothing |
 | `start!(x, z, b, u, t)` | Set states from the first inputs | does nothing |
 | `accept!(z, b, x, u, t)` | Remember a completed step (continuous blocks) | does nothing |
 | `largest_step(b)` | The longest step allowed | no limit |
+| `usual_step(b)` | The longest step if the user does not choose one | no limit |
 
 `u` and `y` are indexed by port: `u[1]` is the first input.
 
@@ -156,6 +157,10 @@ nothing changes.
 
 - A condition that changes and changes back within a single step is missed. Use a
   smaller `maxstep` if a signal has pulses shorter than a step.
+- What `Backlash` and `RateLimiter` do depends on where their input turns, which no condition shows. They
+  declare values to watch, and the solver also ends a step where one of these has its highest or lowest point.
+  It looks at nine times in each step, so a turn and back between two of them can be missed. Fixed steps do not
+  look for turns.
 - Some systems switch back and forth without end, such as `x' = -sign(x)` at zero.
   After 60 crossings very close together, the engine takes steps of `maxstep / 20` and
   accepts their error, until the switching stops.
@@ -167,8 +172,9 @@ nothing changes.
 is called only for steps that are kept, so a step that is repeated leaves no trace.
 
 **Solvers.** DifferentialEquations.jl's component packages do the integration.
-Variable-step is the default, with steps no longer than 1/50 of the run unless
-`maxstep` says otherwise.
+Variable-step is the default, with steps no longer than 1/50 of the run, or a tenth of a
+cycle of the fastest `Sine`, unless `maxstep` says otherwise. The editor uses 1/500 of the run. Simulink®
+chooses its automatic maximum step in the same way, with a third of a cycle.
 
 `method = "stiff"` uses Rodas5P, chosen from six stiff methods on six models. Among them it was
 the most accurate on five, and on stiff ones took about 1/100 of Tsit5's time. It needs to
@@ -288,3 +294,5 @@ signals. Blocks need nothing extra.
   data point too, so it cannot step over a short pulse.
 - Scripts can use a file name in place of a model (`src/scripts.jl`). The file is read at each
   call and never written.
+
+MATLAB and Simulink are registered trademarks of The MathWorks, Inc.

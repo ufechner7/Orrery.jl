@@ -1,0 +1,36 @@
+name: Kite example
+
+# Flies examples/kite, which needs large packages that are not registered. It runs only when the
+# example changes, or by hand.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "examples/kite/**"
+      - ".github/workflows/Kite.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  kite:
+    name: Fly the kite
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      JULIA_CPU_TARGET: haswell,-rdrnd      # so that saved packages work on every runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.13"
+      - uses: julia-actions/cache@v2
+        with:
+          delete-old-caches: "false"
+      - run: julia --project=examples/kite -e 'using Pkg; Pkg.instantiate()'
+      - name: Fly, and check the end of the flight
+        run: |
+          julia --project=examples/kite -e '
+              include("examples/kite/park_kite.jl")
+              abs(rad2deg(out["kite.heading"][end])) < 5 || error("the heading is not held")
+              abs(out["kite.tether_length"][end] - TETHER_M) < 0.5 || error("the tether length is not held")'

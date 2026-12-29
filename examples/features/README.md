@@ -32,8 +32,9 @@ There, most also open a window with plots. From a terminal, `julia 04_trim.jl` o
 | [19_stop_and_continue.jl](19_stop_and_continue.jl) | Stop a run, save its state, and go on later |
 | [20_expressions_and_air.jl](20_expressions_and_air.jl) | Calculations in settings, the atmosphere and gravity |
 | [21_real_time.jl](21_real_time.jl) | Run in **real time** and exchange data with another program |
+| [22_external_simulator.jl](22_external_simulator.jl) | Use a simulator with its own solver as a block |
 
 Processor-in-the-loop (PIL) tests, on a real board, are not possible yet.
 
 For larger models, see [aircraft_trim.jl](../aircraft_trim.jl) and [six_dof_aircraft.jl](../six_dof_aircraft.jl), or the
-**Examples** list in the editor.
+**Examples** list in the editor. [park_kite.jl](../kite/park_kite.jl) flies a kite of another package, SingleLineKites.jl.

@@ -1,6 +1,6 @@
 """
     simulate(model; stop, start = 0.0, pace = 0, reltol = 1e-6, abstol = 1e-8,
-             maxstep = (stop - start) / 50, save = nothing, from = nothing)
+             maxstep = nothing, save = nothing, from = nothing)
     simulate(model; stop, method = "stiff", ...)
     simulate(model; stop, step, method = "rk4", ...)
 
@@ -11,7 +11,8 @@ Sampled blocks run at `start` and then at every multiple of their period after i
 Between samples their outputs stay constant.
 
 The step size adapts to meet the relative and absolute error tolerances, and
-never exceeds `maxstep`. Reduce `maxstep` for smoother plots, or if the solver
+never exceeds `maxstep`. The usual `maxstep` is 1/50 of the run, or a tenth of a cycle of the fastest
+[`Sine`](@ref) if that is shorter. Give a smaller one for smoother plots, or if the solver
 could step over a brief change. The model itself is not modified.
 
 `save` is a list of the signals to keep, such as `["x.out", "scope.in"]`. By default
@@ -97,7 +98,8 @@ end
 
 function run_linked(model::Model, live::LiveRun, links; stop::Real,
         from = nothing, start::Real = start_of(from), reltol::Real = 1e-6,
-        abstol::Real = 1e-8, maxstep::Real = (stop - start) / 50, save = nothing,
+        abstol::Real = 1e-8, maxstep::Union{Nothing, Real} = nothing,
+        usual_maxstep::Real = (stop - start) / 50, save = nothing,     # the first is the user's choice
         step::Union{Nothing, Real} = nothing, method::Union{Nothing, AbstractString} = nothing,
         inputs = nothing, interpolate::Bool = true, after_step = () -> nothing)
     state = from isa SimulationResult ? final_state(from) :
@@ -129,6 +131,7 @@ function run_linked(model::Model, live::LiveRun, links; stop::Real,
         live.time, live.values = simulation.time, simulation.values
         live.slots, live.names = slots, given
     end
+    maxstep = something(maxstep, min(usual_maxstep, compiled.usualStep_s))
     x = state === nothing ? begin_run!(simulation, from) : continue_run!(simulation, state)
     keep_pace!(live, t0) || return finish_run(simulation, x, t0)
     return step === nothing ?
@@ -142,7 +145,8 @@ function check_run_options(start, stop, maxstep, step, method, state)
     state === nothing || start == state.time ||
         throw(ArgumentError(
             "the run goes on from $(state.time) s, so it cannot start at $start s"))
-    maxstep > 0 || throw(ArgumentError("`maxstep` must be positive, got $maxstep"))
+    maxstep === nothing || maxstep > 0 ||
+        throw(ArgumentError("`maxstep` must be positive, got $maxstep"))
     step === nothing && !(method in VARIABLE_METHODS) &&
         throw(ArgumentError(method in FIXED_METHODS ?
                             "method `$method` needs a `step`" :

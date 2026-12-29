@@ -18,7 +18,8 @@ end
     simulate(path; parameters = (;), workspace = Main, options...)
 
 Simulate the model in the file `path`. The stop time and solver are those in the file, unless
-given in `options`, which are the same as for a [`Model`](@ref).
+given in `options`, which are the same as for a [`Model`](@ref). With only `maxstep`, a variable-step
+solver of the file is kept, and one with fixed steps is replaced by the usual variable-step solver.
 
 `parameters` replaces variables for this run, as in `(Kp = 3, mass = 1200)`. Other variables come
 from the file, or else from the workspace. The file is read at each call and never changed.
@@ -37,7 +38,11 @@ function simulate(path::AbstractString; parameters = (;), workspace::Union{Nothi
     model, doc = read_model(path, parameters, workspace)
     settings = get(doc, "simulation", Dict{String, Any}())
     stop = get(options, :stop, get(settings, "stop", 10.0))
-    solver = any(key -> haskey(options, key), (:step, :method, :maxstep)) ? (;) :
+    # A `maxstep` alone does not choose another solver, but one with fixed steps cannot use it.
+    replaced = haskey(options, :step) || haskey(options, :method) ||
+               (haskey(options, :maxstep) &&
+                get(settings, "solver", "variable") in FIXED_METHODS)
+    solver = replaced ? (;) :
              solver_options(settings, stop -
                                       get(options, :start, start_of(get(options, :from, nothing))))
     from = !haskey(options, :from) && get(settings, "from", nothing) == "trim" ?

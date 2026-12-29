@@ -99,10 +99,10 @@ end
 function resample_signals(result::SimulationResult, step::Real)
     isfinite(step) && step > 0 ||
         throw(ArgumentError("the step must be a positive number of seconds, got $step"))
-    return resample_signals(result,
-        first(result.time) .+
-        step .*
-        (0:floor(Int, (last(result.time) - first(result.time)) / step * (1 + 1e-12))))
+    from, to = first(result.time), last(result.time)
+    # Rounding can put the last time just after the end of the run.
+    return resample_signals(
+        result, min.(from .+ step .* (0:floor(Int, (to - from) / step * (1 + 1e-12))), to))
 end
 
 """
@@ -195,8 +195,7 @@ end
 
 function step_info(system::LinearModel; stop = nothing, settling::Real = 0.02)
     response = step_response(system; stop)
-    unstable = any(pole -> system.period == 0 ? real(pole) >= 0 : abs(pole) >= 1, system.poles)
-    final = unstable ? fill(NaN, size(system.D)) :
+    final = !is_stable(system) ? fill(NaN, size(system.D)) :
             isempty(system.A) ? system.D :
             system.period == 0 ? system.D - system.C * (system.A \ system.B) :
             system.D + system.C * ((I - system.A) \ system.B)

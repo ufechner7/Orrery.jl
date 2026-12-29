@@ -201,6 +201,25 @@ end
     @test_throws "2-element vector" compare_results(a, b, "a"; other = "v")
 end
 
+@testset "an integrator whose pole is not exactly 0" begin
+    names = (["x1", "x2"], ["u"], ["y"], String[])
+    # Rounding can leave the pole of an integrator on either side of 0, or of 1 if sampled.
+    for tiny in (-6.7e-16, 0.0, 6.7e-16)
+        system = LinearModel([tiny 1; 0 -0.143], [0; 1;;], [1 0], [0;;], 0.0, names...)
+        @test isnan(step_info(system; stop = 10).final)
+        system = LinearModel([1+tiny 1; 0 0.5], [0; 1;;], [1 0], [0;;], 0.1, names...)
+        @test isnan(step_info(system; stop = 10).final)
+    end
+    system = LinearModel([-2 1; 0 -0.143], [0; 1;;], [1 0], [0;;], 0.0, names...)
+    @test step_info(system).final ≈ 1 / (2 * 0.143)
+end
+
+@testset "even times that end where the run does" begin
+    stop = 3 * 0.3                                          # just below 0.9
+    even = resample_signals(made([0, stop], [0, stop]), 0.3)
+    @test length(even.time) == 4 && even.time[end] == stop && even["a"][end] == stop
+end
+
 @testset "Plots recipe" begin
     result = made([0, 1], [0, 1])
     lines = RecipesBase.apply_recipe(Dict{Symbol, Any}(), result, "a", "v")

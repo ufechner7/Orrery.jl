@@ -134,4 +134,28 @@ end
     end
 end
 
+@testset "going on after a wire was moved" begin
+    session = SimulationLink.start_editor()
+    model = Model("t")
+    add!(model, "a", Constant(1))
+    add!(model, "b", Constant(2))
+    add!(model, "i", Integrator())
+    connect!(model, "a.out" => "i.in")
+    run(stop; go_on) = (doc = SimulationLink.document(model);
+        doc["simulation"] = Dict{String, Any}("stop" => stop);
+        SimulationLink.run_document(session, doc; go_on))
+    try
+        @test !haskey(run(1.0; go_on = false), :problems)
+        delete!(model.sources, (model.numbers["i"], 1))
+        connect!(model, "b.out" => "i.in")
+        @test run(2.0; go_on = true).time == 2
+        result = session.finished
+        @test result["i.out"][end] ≈ 3 && result.time[1] == 0
+        @test signal_at(result, "i.in", 0.5) == 1 && signal_at(result, "i.in", 1.5) == 2
+        @test run(3.0; go_on = true).time == 3 && session.finished["i.out"][end] ≈ 5
+    finally
+        close(session)
+    end
+end
+
 end

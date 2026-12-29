@@ -1,8 +1,8 @@
 module SampledTests
 
 using SimulationLink, Test
-using SimulationLink: common_ticks, sample_ticks, compile, set_due!, update_states!,
-                      evaluate_outputs!
+using SimulationLink: common_ticks, sample_ticks, step_times, compile, set_due!,
+                      update_states!, evaluate_outputs!
 
 function build(blocks, connections)
     model = Model("test")
@@ -115,7 +115,7 @@ end
     # The same, for a stop time next to a sample.
     result = simulate(build(["t" => Clock(), "h" => ZeroOrderHold(0.1)], ["t.out" => "h.in"]); stop = 0.1 +
                                                                                                       0.2)
-    @test result.time[end] == 0.1 + 0.2 && result["h.out"][end] == 0.3
+    @test result.time[end] == 0.1 + 0.2 && result["h.out"][end] ≈ 0.3
 end
 
 @testset "sampling starts with the run" begin
@@ -147,6 +147,28 @@ end
     bytes(compiled) = @allocated run(compiled)
     bytes(compiled)
     @test bytes(compiled) == 0
+end
+
+@testset "the end of a run differs from a sample only by rounding" begin
+    stop = 0.1 + 0.2                                        # not exactly 0.3
+    model = build(["t" => Clock(), "h" => ZeroOrderHold(0.1)], ["t.out" => "h.in"])
+    for options in ((;), (; step = 0.01), (; step = 0.1))
+        result = simulate(model; stop, options...)
+        @test result["h.out"][end] == result.time[end] == stop
+        # The sample is not made a second time.
+        later = simulate(model; from = result, stop = 0.35, options...)
+        @test all(==(stop), later["h.out"])
+    end
+    @test simulate(model; stop = 0.3 - eps(0.3), step = 0.01)["h.out"][end] ≈ 0.3
+end
+
+@testset "a late part of a long run" begin
+    ticks, times = sample_ticks(1 // 1000, [1], 0.0, 20000.1, 20000.0)
+    @test ticks == 20_000_001:20_000_100 && times[end] == 20000.1
+    # Only the samples and steps of this part count towards the limit.
+    @test length(step_times(0.001, 1 // 1000, [1], 0.0, 20000.1, 20000.0)) == 101
+    @test_throws "the limit is" sample_ticks(1 // 1000, [1], 0.0, 20000.0)
+    @test_throws "the limit is" step_times(0.001, 1 // 1000, [1], 0.0, 20000.0)
 end
 
 end

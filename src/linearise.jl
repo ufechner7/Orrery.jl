@@ -127,8 +127,8 @@ If the model has sampled blocks, they must all have the same period. The result 
 also sampled: it gives exactly what the linear parts do from one sample to the next, with
 the inputs constant in between.
 
-A `TimeDelay` is replaced by a second-order approximation, and a `RateLimiter` by a plain
-wire. A switch, limit or comparison counts as staying as it is. States that do not connect
+A `TimeDelay` is replaced by a second-order approximation, a `RateLimiter` by a plain
+wire, and `Noise` by its mean. A switch, limit or comparison counts as staying as it is. States that do not connect
 an input to an output are left out, and listed in `notes`.
 """
 function linearise(model::Model, inputs, outputs; at = nothing, open_loop::Bool = false)

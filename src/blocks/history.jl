@@ -102,6 +102,16 @@ function conditions!(on, block::RateLimiter, x, z, u, t)
     end
 end
 
+# Limiting begins where the input starts to change faster than a rate. There, the distance between the
+# input and a line with that slope turns.
+turn_count(block::RateLimiter) = 2 * prod(block.size)
+function turning_values!(values, block::RateLimiter, z, u, t)
+    for k in 1:prod(block.size), (j, rate) in enumerate((block.falling, block.rising))
+
+        values[2k - 2 + j] = isinf(rate) ? 0.0 : u[1][k] - rate * (t - z[1])
+    end
+end
+
 function accept!(z, block::RateLimiter, x, u, t)
     for k in 1:prod(block.size)
         direction = limited(block, z, k, u, t)

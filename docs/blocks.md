@@ -548,7 +548,7 @@ Inputs: `altitude`, `latitude`. Outputs: `g`.
 
 ### Atmosphere
 
-Density, pressure, temperature and speed of sound of the standard atmosphere, up to 20 km.
+Density, pressure, temperature and speed of sound of the standard atmosphere, up to 84.8 km.
 
 Inputs: `altitude`. Outputs: `density`, `pressure`, `temperature`, `speed_of_sound`.
 

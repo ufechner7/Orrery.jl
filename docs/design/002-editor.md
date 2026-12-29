@@ -1,7 +1,5 @@
 # Design note 002: the graphical editor
 
-**Status:** first version built, then restyled to look and work like the Simulink® editor.
-
 ## Shape
 
 `open_editor()` starts a small web server inside Julia and opens its page in a window of

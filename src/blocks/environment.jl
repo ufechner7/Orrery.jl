@@ -38,7 +38,7 @@ function normal_gravity(altitude_m, latitude_rad)
     0.00344978650684
     sineSquared = sin(latitude_rad)^2
     surface_mps2 = 9.7803253359 * (1 + 0.00193185265241sineSquared) /
-              sqrt(1 - 0.00669437999013sineSquared)
+                   sqrt(1 - 0.00669437999013sineSquared)
     return surface_mps2 * (1 -
             2 / equatorRadius_m *
             (1 + flattening + rotationRatio - 2flattening * sineSquared) * altitude_m +
@@ -51,14 +51,50 @@ function outputs!(y, block::Gravity, x, z, u, t)
     return nothing
 end
 
+# The pressure at an altitude in a layer whose temperature changes by `slope_kpm`, from that at its base.
+function layer_pressure(altitude_m, base_m, slope_kpm, base_k, base_pa)
+    exponent_kpm = ISAtmosphere.g₀_m_s² / ISAtmosphere.R_M²_Ks²
+    slope_kpm == 0 && return base_pa * exp(-exponent_kpm * (altitude_m - base_m) / base_k)
+    return base_pa *
+           (1 + slope_kpm * (altitude_m - base_m) / base_k)^(-exponent_kpm / slope_kpm)
+end
+
+# The layers above 20 km: where each begins, how its temperature changes with altitude, and the temperature
+# and pressure at its base. From the U.S. Standard Atmosphere, 1976, table 4. Above the last one the
+# temperature stays constant, so that it can never reach 0.
+const UPPER_LAYERS = let
+    bases_m = (20_000.0, 32_000.0, 47_000.0, 51_000.0, 71_000.0, 84_852.0)
+    slopes_kpm = (0.001, 0.0028, 0.0, -0.0028, -0.002, 0.0)
+    base_k, base_pa = ISAtmosphere.T_K(bases_m[1]), ISAtmosphere.p_Pa(bases_m[1])
+    ntuple(length(bases_m)) do k
+        if k > 1
+            base_pa = layer_pressure(
+                bases_m[k], bases_m[k - 1], slopes_kpm[k - 1], base_k, base_pa)
+            base_k += slopes_kpm[k - 1] * (bases_m[k] - bases_m[k - 1])
+        end
+        (; base_m = bases_m[k], slope_kpm = slopes_kpm[k], base_k, base_pa)
+    end
+end
+
+# Temperature (K) and pressure (Pa) of the standard atmosphere.
+function standard_air(altitude_m)
+    k = findlast(layer -> altitude_m > layer.base_m, UPPER_LAYERS)
+    k === nothing && return ISAtmosphere.T_K(altitude_m), ISAtmosphere.p_Pa(altitude_m)
+    (; base_m, slope_kpm, base_k, base_pa) = UPPER_LAYERS[k]
+    return base_k + slope_kpm * (altitude_m - base_m),
+    layer_pressure(altitude_m, base_m, slope_kpm, base_k, base_pa)
+end
+
 """
     Atmosphere(; temperature_offset = 0.0)
 
-The International Standard Atmosphere, up to an altitude of 20 km. `altitude` is in metres above sea level, and
-can be a little below 0. `temperature_offset` is added to the temperature at every altitude, for a hotter
+The International Standard Atmosphere, up to an altitude of 84.8 km. `altitude` is in metres above sea level, and
+can be a little below 0. It counts as geopotential altitude, which is 0.3 % less than the geometric one at 20 km
+and 1.3 % less at 80 km. `temperature_offset` is added to the temperature at every altitude, for a hotter
 or colder day: 15 for ISA + 15 °C. The pressure stays that of the standard atmosphere.
 
-The numbers come from the package ISAtmosphere, by R. J. Verbeek.
+The numbers up to 20 km come from the package ISAtmosphere, by R. J. Verbeek. The layers above follow the U.S.
+Standard Atmosphere, 1976.
 
 Ports: input `altitude`; outputs `density` (kg/m³), `pressure` (Pa), `temperature` (K) and
 `speed_of_sound` (m/s).
@@ -74,15 +110,16 @@ function outports(::Atmosphere)
 end
 function outputs!(y, block::Atmosphere, x, z, u, t)
     altitude_m = float(u[1][])
-    pressure_pa = ISAtmosphere.p_Pa(altitude_m, block.temperature_offset)
-    temperature_k = ISAtmosphere.T_K(altitude_m, block.temperature_offset)
+    standard_k, pressure_pa = standard_air(altitude_m)
+    temperature_k = standard_k + block.temperature_offset
     y[1][] = ISAtmosphere.ρ_kg_m³(pressure_pa, temperature_k)
     y[2][], y[3][], y[4][] = pressure_pa, temperature_k, ISAtmosphere.a_m_s(temperature_k)
     return nothing
 end
 
-# The temperature stops falling at the tropopause.
-condition_count(::Atmosphere) = 1
+# The slope of the temperature changes at the tropopause and at the start of each layer above it.
+condition_count(::Atmosphere) = 1 + length(UPPER_LAYERS)
 function conditions!(on, ::Atmosphere, x, z, u, t)
-    (on[1] = u[1][] > ISAtmosphere.Hp_trop_m; nothing)
+    on[1] = u[1][] > ISAtmosphere.Hp_trop_m
+    foreach(k -> on[k + 1] = u[1][] > UPPER_LAYERS[k].base_m, eachindex(UPPER_LAYERS))
 end

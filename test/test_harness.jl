@@ -330,6 +330,19 @@ end
     @test sim(path; maxstep = 0.1).time != 0:0.5:2
 end
 
+@testset "maxstep keeps the solver of the file" begin
+    path = joinpath(mktempdir(), "stiff.toml")
+    model = Model("stiff")
+    add!(model, "s", Step(time = 0.1))
+    add!(model, "f", TransferFunction([1], [1e-5, 1]))
+    connect!(model, "s.out" => "f.in")
+    save_model(path, model)
+    write(path, read(path, String) * "\n[simulation]\nstop = 1.0\nsolver = \"stiff\"\n")
+    # The usual solver would need tens of thousands of points.
+    @test length(sim(path).time) < 3000 && length(sim(path; maxstep = 0.002).time) < 3000
+    @test length(sim(path; maxstep = 0.002, method = "variable").time) > 10_000
+end
+
 @testset "the example script" begin
     out = joinpath(mktempdir(), "log.txt")
     script = Module(:Script)

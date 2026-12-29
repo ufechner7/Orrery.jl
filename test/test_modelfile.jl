@@ -288,6 +288,71 @@ end
     @test length(problems) == 1 && problems[1].block == "g"
 end
 
+@testset "variables that are not decimal numbers" begin
+    path = joinpath(mktempdir(), "m.toml")
+    write(path, gain("k = { param = \"k\" }\n") * "[variables]\nk = 1.0\n")
+    for value in (pi, 1 // 3)
+        model = load_model(path; k = value)
+        @test only(block for block in model.blocks if block isa Gain).k ≈ Float64(value)
+        copied = joinpath(dirname(path), "copy.toml")
+        save_model(copied, model)
+        @test only(block for block in load_model(copied).blocks if block isa Gain).k ≈
+              Float64(value)
+    end
+end
+
+struct Unwritable end
+Base.write(io::IO, ::Unwritable) = (write(io, "half"); error("the disk is full"))
+
+module Shapes
+shape, half = [3, 3], [1.5, 2]
+end
+
+@testset "sizes from variables and expressions" begin
+    path = joinpath(mktempdir(), "m.toml")
+    function block(type, setting)
+        write(path, """
+            format_version = 1
+            name = "t"
+            [variables]
+            n = 3
+            [[blocks]]
+            name = "b"
+            type = "$type"
+            $setting
+            """)
+        return only(load_model(path, Shapes).blocks)
+    end
+    for size in ("[3, 3]", "{ expr = \"[n, 3]\" }", "{ expr = \"[3, 3]\" }", "{ param = \"shape\" }")
+        @test block("Abs", "size = $size").size == (3, 3)
+    end
+    @test block("Abs", "size = { expr = \"n\" }").size == (3,)
+    @test block("Mux", "inputs = { expr = \"[n, 2]\" }").sizes ==
+          block("Mux", "inputs = [3, 2]").sizes
+    for wrong in ("{ expr = \"[n / 2, 3]\" }", "{ param = \"half\" }", "{ expr = \"[0, n]\" }")
+        @test_throws "whole number" block("Abs", "size = $wrong")
+    end
+end
+
+@testset "a failed save keeps the old file" begin
+    folder = mktempdir()
+    path = joinpath(folder, "m.toml")
+    write(path, "old")
+    # Something that cannot be written, in place of a full disk.
+    @test_throws ErrorException SimulationLink.replace_file(path, Unwritable())
+    @test read(path, String) == "old" && readdir(folder) == ["m.toml"]
+    SimulationLink.replace_file(path, "new")
+    @test read(path, String) == "new" && readdir(folder) == ["m.toml"]
+    if !Sys.iswindows()
+        link = joinpath(folder, "link.toml")
+        symlink(path, link)
+        chmod(path, 0o640)
+        SimulationLink.replace_file(link, "newer")
+        @test islink(link) && read(path, String) == "newer" &&
+              filemode(path) & 0o777 == 0o640
+    end
+end
+
 struct Unregistered <: AbstractBlock end
 
 @testset "registering blocks" begin

@@ -61,12 +61,27 @@ written as its value.
 function save_model(path::AbstractString, model::Model)
     doc = drawn_document(model; folder = dirname(abspath(path)))
     text = format_document(doc)
-    write(path, text)
+    replace_file(path, text)
     current_drawing!(model)
     remember_file!(model, path, text)
     # Files that the model uses are now named from the folder of this one.
     isequal(model.drawing.document, doc) ||
         (model.drawing = with_document(model.drawing, doc, model.drawing.known))
+    return nothing
+end
+
+# Write next to the file, then swap, so that a failure cannot leave half a model.
+function replace_file(path, text)
+    target = ispath(path) ? realpath(path) : abspath(path)      # keeps a symbolic link
+    temporary = tempname(dirname(target))
+    try
+        write(temporary, text)
+        isfile(target) && chmod(temporary, filemode(target) & 0o777)
+        Base.Filesystem.rename(temporary, target)
+    catch
+        rm(temporary; force = true)
+        rethrow()
+    end
     return nothing
 end
 
@@ -354,6 +369,7 @@ function read_setting(setting::Setting, value, variables, workspace)
                             (workspace === nothing ? "" :
                              " in the model or the Julia workspace")))
         setting.kind == :number && return value
+        setting.kind in (:size, :parts) && (value = whole_numbers(value))
     end
     setting.kind == :number && return to_number(value)
     setting.kind == :size && return to_size(value)
@@ -383,6 +399,13 @@ function to_number(value::AbstractVector)
         "a vector must hold only numbers, and a matrix rows of equal length"))
     return [float(value[i][j]) for i in eachindex(value), j in eachindex(value[1])]
 end
+
+# Variables and expressions give lists of decimal numbers, also for sizes such as `[n, 3]`.
+whole_numbers(value) = value
+function whole_numbers(value::Real)
+    isinteger(value) && abs(value) <= maxintfloat() ? Int(value) : value
+end
+whole_numbers(value::AbstractVector) = map(whole_numbers, value)
 
 function to_count(value)
     value isa Integer && !(value isa Bool) && 1 <= value <= 1000 ? Int(value) :
@@ -436,7 +459,7 @@ function file_name_from(path, folder)
     return replace(sameDrive ? relpath(path, folder) : path, Base.Filesystem.path_separator => "/")
 end
 
-plain(value::AbstractFloat) = Float64(value)
+plain(value::Real) = Float64(value)         # also pi and fractions
 plain(value::Table) = Dict{String, Any}(name => plain(x) for (name, x) in value)
 plain(value::Union{Integer, AbstractString}) = value
 function plain(func::Function)

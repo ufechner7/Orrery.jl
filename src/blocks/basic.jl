@@ -240,6 +240,8 @@ outputs!(y, ::Clock, x, z, u, t) = (y[1][] = t; nothing)
 Outputs `amplitude * sin(frequency * t + phase) + bias`. The frequency is in
 radians per second (use `2π * f` for `f` in hertz) and the phase in radians.
 
+Unless `simulate` is given a `maxstep` or a `step`, no step is longer than a tenth of a cycle.
+
 Ports: output `out`, a scalar.
 """
 struct Sine{T <: Real} <: AbstractBlock
@@ -260,6 +262,10 @@ outports(::Sine) = (Port(:out),)
 function outputs!(y, block::Sine, x, z, u, t)
     y[1][] = block.amplitude * sin(block.frequency * t + block.phase) + block.bias
     return nothing
+end
+# A constant has no cycle.
+function usual_step(block::Sine)
+    block.amplitude == 0 ? Inf : 0.1 * 2π / abs(Float64(block.frequency))
 end
 
 """

@@ -1,9 +1,7 @@
 # Design note 003: C code
 
-**Status:** first version built. It converts sampled controllers, also with several sample times and
-with enabled and triggered subsystems.
-
-`generate_c` writes a subsystem as two C files. The code is in `src/ccode.jl`.
+`generate_c` writes a sampled controller as two C files. The controller can have several sample times, and
+enabled and triggered subsystems. The code is in `src/ccode.jl`.
 
 ## How it works
 
