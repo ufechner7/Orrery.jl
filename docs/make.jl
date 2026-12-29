@@ -64,13 +64,21 @@ function website_link(target, file)
     return "$link#$(names[name])"
 end
 
+# Before Julia 1.14, Markdown takes the `_` in names such as 01_first_model.jl for emphasis, unlike GitHub.
+# Code and the targets of links stay as they are.
+function escape_underscores(line)
+    return replace(line, r"(`+).*?\1|\]\([^)]*\)|(?<=[^\W_])_(?=[^\W_])" =>
+        found -> found == "_" ? "\\_" : found)
+end
+
 function copy_page(file, page)
     inCode = false
     lines = map(lines_of(file)) do line
         startswith(strip(line), "```") && (inCode = !inCode)
         inCode && return line
-        return replace(line, r"\]\(([^)\s]+)\)" =>
+        linked = replace(line, r"\]\(([^)\s]+)\)" =>
             found -> "](" * website_link(found[3:(end - 1)], file) * ")")
+        return escape_underscores(linked)
     end
     path = joinpath(SOURCE, page)
     mkpath(dirname(path))
