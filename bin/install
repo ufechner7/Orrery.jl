@@ -111,9 +111,10 @@ menu() {
         return 1
     fi
     julia --startup-file=no -e '
-        using REPL.TerminalMenus
+        using REPL, REPL.TerminalMenus
         default, prompt, options = ARGS[1], ARGS[2], ARGS[3:end]
-        term = TerminalMenus.default_terminal(; out=stderr)
+        # TerminalMenus.default_terminal() exists only since Julia 1.12, and older ones can be active here
+        term = REPL.Terminals.TTYTerminal(get(ENV, "TERM", "dumb"), stdin, stderr, stderr)
         cursor = something(findfirst(==(default), options), 1)
         choice = request(term, prompt, RadioMenu(options; pagesize=length(options)); cursor)
         choice == -1 && exit(1)
@@ -167,33 +168,37 @@ if $interactive; then
     done < <(juliaup status | awk 'NR > 2 { print ($1 == "*" ? $2 : $1) }')
 
     active=$(active_julia)
+    keep="keep the active one ($active)"
     if ! is_supported "$active" && [ ${#installed[@]} -eq 0 ]; then
-        # The newest version that is released, i.e. not only tested with a pre-release
-        newest=${supported[0]}
+        # Offer each supported version, as the optimized build (+opt) if juliaup has one
+        options=()
+        channels=$(juliaup list | awk '{ print $1 }')
         for v in "${supported[@]}"; do
-            grep -q '^julia_version = ".*-' "Manifest-v$v.toml.default" || newest=$v
+            if grep -qxF "$v+opt" <<< "$channels"; then
+                v+=+opt
+            fi
+            options+=("$v")
         done
         echo "None of the supported Julia versions (${supported[*]}) is installed."
-        if ask y "Install Julia $newest with juliaup?"; then
-            juliaup add "$newest"
-            installed=("$newest")
-        else
+        if ! choice=$(menu "${options[0]}" "Julia version to install with juliaup:" "${options[@]}" "none"); then
+            choice=none
+        fi
+        if [ "$choice" = none ]; then
             echo "bin/install: no supported Julia version, nothing installed." >&2
             exit 1
         fi
-        active=$(active_julia)
-    fi
-
-    # Keeping a supported active version changes nothing, also if it does not come from juliaup
-    keep="keep the active one ($active)"
-    options=()
-    if is_supported "$active"; then
-        options=("$keep")
-    fi
-    options+=(${installed[@]+"${installed[@]}"})
-    if ! choice=$(menu "${options[0]}" "Julia version to use in this repository:" "${options[@]}"); then
-        echo "bin/install: no Julia version selected, nothing installed." >&2
-        exit 1
+        juliaup add "$choice"
+    else
+        # Keeping a supported active version changes nothing, also if it does not come from juliaup
+        options=()
+        if is_supported "$active"; then
+            options=("$keep")
+        fi
+        options+=(${installed[@]+"${installed[@]}"})
+        if ! choice=$(menu "${options[0]}" "Julia version to use in this repository:" "${options[@]}"); then
+            echo "bin/install: no Julia version selected, nothing installed." >&2
+            exit 1
+        fi
     fi
     if [ "$choice" != "$keep" ]; then
         # Directory override: applies to this repository only
