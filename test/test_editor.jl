@@ -344,6 +344,8 @@ try
             kept = Base.invokelatest(getglobal, workspace, :kept)
             @test all(==(20), kept.values) && length(kept.time) == length(kept.values)
             # A redefined function is used in the next run, and its mistakes are reported.
+            # Without the old method, Julia does not warn that it is overwritten.
+            Base.delete_method(only(Base.invokelatest(methods, Base.invokelatest(getglobal, workspace, :mine))))
             Core.eval(workspace, :(mine(u) = error("my own mistake")))
             _, result = call(shared, "simulate", m)
             @test occursin("my own mistake", JSON.json(result))

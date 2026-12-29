@@ -11,6 +11,11 @@ const FILES = ["interface", "basic_blocks", "model", "order",
 
 @testset "SimulationLink" begin
     @testset "$name" for name in (isempty(ARGS) ? FILES : ARGS)
+        # The summary comes only at the end, so show how far it is.
+        print(rpad(name, 14))
+        flush(stdout)
+        start_s = time()
         include("test_$name.jl")
+        println(lpad(round(time() - start_s; digits = 1), 6), " s")
     end
 end

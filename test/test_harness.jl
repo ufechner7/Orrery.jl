@@ -11,6 +11,8 @@ function build(blocks, connections)
 end
 near(a, b; atol = 1e-8) = size(a) == size(b) && isapprox(a, b; atol)
 
+include("quietly.jl")
+
 const HARNESS = joinpath(pkgdir(SimulationLink), "examples", "aircraft_trim_harness.toml")
 
 # The aircraft written out by hand: states [path, speed, pitch rate, pitch, altitude].
@@ -344,13 +346,8 @@ end
 end
 
 @testset "the example script" begin
-    out = joinpath(mktempdir(), "log.txt")
     script = Module(:Script)
-    open(out, "w") do io
-        redirect_stdout(
-            () -> Base.include(script, joinpath(pkgdir(SimulationLink), "examples", "aircraft_trim.jl")),
-            io)
-    end
+    quietly(() -> Base.include(script, joinpath(pkgdir(SimulationLink), "examples", "aircraft_trim.jl")))
     result, point, system = (Base.invokelatest(getglobal, script, name)
     for name in (:out, :trimPoint, :system))
     @test point.converged && length(system.states) == 4 &&

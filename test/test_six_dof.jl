@@ -60,9 +60,8 @@ end
 
 # Runs the example, which must work as printed.
 const example = Module()
-redirect_stdout(devnull) do
-    Base.include(example, joinpath(pkgdir(SimulationLink), "examples", "six_dof_aircraft.jl"))
-end
+include("quietly.jl")
+quietly(() -> Base.include(example, joinpath(pkgdir(SimulationLink), "examples", "six_dof_aircraft.jl")))
 
 @testset "trim" begin
     level, turn = example.level, example.turn

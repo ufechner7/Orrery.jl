@@ -2,6 +2,7 @@ module ExampleTests
 
 # Every script in examples/features runs, gives the right answer, and can show its plot.
 using SimulationLink, Test
+include("quietly.jl")
 
 const FOLDER = joinpath(pkgdir(SimulationLink), "examples", "features")
 const SCRIPTS = filter(endswith(".jl"), readdir(FOLDER))
@@ -111,12 +112,7 @@ list = read(joinpath(FOLDER, "README.md"), String)
         continue
     end
     path, example = joinpath(FOLDER, name), Module(:Example)
-    output = mktemp() do _, io
-        redirect_stdout(() -> Base.include(example, path), io)
-        flush(io)
-        seekstart(io)
-        read(io, String)
-    end
+    output = quietly(() -> Base.include(example, path))
     @test !isempty(output)
     @test Base.invokelatest(CHECKS[name], example)
     # The plot that it opens at the Julia prompt, but without a window.

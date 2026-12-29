@@ -147,7 +147,9 @@ end
     # x' = x^2 from 1 reaches infinity at t = 1.
     blowup = build(["x" => Integrator(1), "sq" => Square()],
         ["x.out" => "sq.in", "sq.out" => "x.in"])
-    @test_throws "simulation failed at t = " simulate(blowup; stop = 2)
+    # The solver warns about it first.
+    @test_logs (:warn, r"dt was forced below") @test_throws "simulation failed at t = " simulate(
+        blowup; stop = 2)
 end
 
 @testset "evaluating a model does not allocate" begin
