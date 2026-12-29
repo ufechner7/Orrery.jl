@@ -1,0 +1,90 @@
+#!/bin/bash -eu
+# SPDX-FileCopyrightText: 2026 Uwe Fechner
+# SPDX-License-Identifier: MIT
+
+print_usage() {
+    cat <<'USAGE'
+Usage: bin/run_julia [-h|--help] [julia options] [script.jl [script args...]]
+
+Start an interactive Julia REPL for SimulationLink, usually via the alias `jl`.
+
+The script
+  - sets JULIA_PKG_SERVER_REGISTRY_PREFERENCE=eager
+  - stops if the Julia version changed since the installation, as recorded in the
+    file install_version_<major.minor>.txt; without that file there is no check
+  - starts Julia with the project in the root folder of the repository
+  - uses the system image bin/kps-image-<major.minor>.so if it exists
+    (this repository has no script to create one)
+  - loads Revise, if it is available (e.g. in the global environment), and then
+    SimulationLink
+
+It works from any folder. No options for threads or processes are added, because
+SimulationLink does not need them; you can pass them yourself. There is no menu():
+type open_editor() and choose an example there.
+
+All arguments are passed to Julia. If the first argument that is not an option ends
+with .jl, that file is included after SimulationLink is loaded, the remaining
+arguments are available in ARGS, and the REPL stays open afterwards. With -e or -E,
+Julia exits after running the code, unless you also pass -i.
+
+Examples:
+  bin/run_julia
+  bin/run_julia -t 4
+  bin/run_julia examples/aircraft_trim.jl
+  bin/run_julia -e 'println("ok")'
+USAGE
+}
+
+case "${1:-}" in
+    -h|--help)
+        print_usage
+        exit 0
+        ;;
+esac
+
+# Paths of scripts belong to the current folder, except in bin/, where they belong to the root folder.
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+if [[ $(pwd -P) == "$root/bin" ]]; then
+    cd "$root"
+fi
+
+export JULIA_PKG_SERVER_REGISTRY_PREFERENCE=eager
+
+julia_version=$(julia --version | awk '{print $3}')
+julia_major=$(cut -d. -f1,2 <<< "$julia_version")
+
+version_file="$root/install_version_${julia_major}.txt"
+if [[ -f $version_file ]]; then
+    installed_version=$(tr -d '[:space:]' < "$version_file")
+    if [[ $installed_version != "$julia_version" ]]; then
+        echo "Warning: the installation was made with Julia $installed_version, but Julia $julia_version is active." >&2
+        echo "Please run bin/install again." >&2
+        exit 1
+    fi
+fi
+
+julia_args=("--project=$root")
+system_image="$root/bin/kps-image-${julia_major}.so"
+if [[ -f $system_image ]]; then
+    echo "Found system image $system_image"
+    julia_args+=(-J "$system_image")
+fi
+
+# Like Julia itself, exit after running code given with -e or -E. Arguments of a script do not count.
+interactive=(-i)
+for arg in "$@"; do
+    case "$arg" in
+        *.jl) break ;;
+        -e*|-E*|--eval*|--print*) interactive=(); break ;;
+    esac
+done
+
+julia_init='if Base.find_package("Revise") !== nothing
+    using Revise
+end
+using SimulationLink
+if !isempty(ARGS) && endswith(ARGS[1], ".jl")
+    include(abspath(popfirst!(ARGS)))
+end'
+
+exec julia "${julia_args[@]}" ${interactive[@]+"${interactive[@]}"} -e "$julia_init" "$@"
