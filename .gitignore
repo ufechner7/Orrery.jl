@@ -1,6 +1,10 @@
-# Libraries do not commit their resolved environment
+# The resolved environment is local. Tested ones are in Manifest-v*.toml.default, for bin/install
 Manifest.toml
 Manifest-v*.toml
+
+# Made by bin/install
+*.toml.bak
+install_version_*.txt
 
 # The documentation website, made by docs/make.jl
 docs/src/
