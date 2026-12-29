@@ -10,12 +10,13 @@ The repository is named Orrery.jl, but the Julia package in it is still **`Simul
 julia --project=. -e "using Pkg; Pkg.instantiate()"                        # once
 julia --project=. test/test_model.jl                                       # one test file, seconds
 julia --project=. -e 'using Pkg; Pkg.test(test_args = ["model", "order"])' # named test files, in the test sandbox
-julia --project=. -e "using Pkg; Pkg.test()"                               # all tests, slow
+julia --project=. -e "using Pkg; Pkg.test()"                               # all tests, in parallel, about a minute
 julia --project=. -i -e "using SimulationLink; open_editor()"              # the editor
 julia --project=. docs/make_blocks.jl                                      # rewrite docs/blocks.md
 ```
 
 - Each test file is a module of its own and can be run or included directly. The exception is `test_quality.jl`, which needs Aqua and so `Pkg.test`. A new test file must be added to `FILES` in `test/runtests.jl`.
+- `test/runtests.jl` runs each file in a process of its own, several at once, with ParallelTestRunner. So test files must not depend on each other or write to the repository. Files that compare with real time belong in `ALONE`, and run one at a time at the end. It needs `Pkg.test` too, because ParallelTestRunner is only a test dependency.
 - The tests of C code (`ccode`, `sil`) need gcc, clang or `CC`. Without a compiler, the parts that compile C are skipped.
 - Format with JuliaFormatter: `using JuliaFormatter; format(".")`. It is not a dependency of the project.
 - Documentation website: `julia --project=docs docs/make.jl`, after `Pkg.develop(path = ".")` in that project. `docs/src/` is generated, so edit the originals.
