@@ -1,4 +1,4 @@
-# Libraries do not commit their resolved environment
+# The resolved environment is local. Tested ones are in Manifest-v*.toml.default, for bin/install
 Manifest.toml
 Manifest-v*.toml
 

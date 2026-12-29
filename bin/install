@@ -15,12 +15,14 @@ usage() {
     cat <<'USAGE'
 Usage: bin/install [-y] [-i] [-h]
 
-Make this checkout ready to use:
-  - check that the active Julia version is supported
+Make this checkout ready to use with the tested package versions:
+  - check that the active Julia version is supported, i.e. that a
+    Manifest-v<version>.toml.default exists for it
   - add the General registry if it is missing, otherwise update it (only General,
     other registries in the depot are left alone)
-  - with a default manifest for the active Julia version: back up manifests that are
-    no longer needed (*.bak), and copy the default to Manifest-v<version>.toml
+  - back up manifests that are no longer needed (*.bak): a plain Manifest.toml and a
+    locally changed Manifest-v<version>.toml
+  - copy Manifest-v<version>.toml.default to Manifest-v<version>.toml
   - copy each other *.default file to its name without .default, if that file does
     not exist yet
   - resolve, instantiate and precompile the package
@@ -37,12 +39,10 @@ except that packages and precompiled files are added to the Julia depot.
   -h, --help show this message
 
 This repository differs from the usual ones in these points:
-  - It has no default manifests (Manifest-v<version>.toml.default). Until there are
-    some, every Julia version allowed by Project.toml is supported, and an existing
-    Manifest.toml is kept. If there is none, or if it was made with another Julia
-    version, the newest allowed package versions are installed. These versions are
-    not necessarily tested. As soon as default manifests exist, they are used, and
-    only their Julia versions are supported.
+  - The package also works with older Julia versions, from the one in Project.toml on,
+    but there are no default manifests for them. Use this instead, which installs the
+    newest allowed package versions:
+    julia --project -e 'using Pkg; Pkg.instantiate()'
   - The examples use the environment of the package. Only examples/kite has its own.
     It is not installed, because it needs Julia 1.13 and many other packages. Use:
     julia --project=examples/kite -e 'using Pkg; Pkg.instantiate()'
@@ -64,34 +64,24 @@ done
 
 export JULIA_PKG_SERVER_REGISTRY_PREFERENCE=eager
 
-# With default manifests, only their Julia versions are supported
-defaults=()
+# The supported Julia versions are the ones with a tracked default manifest
+supported=()
 for default in Manifest-v*.toml.default; do
     [ -f "$default" ] || continue
     version=${default#Manifest-v}
-    defaults+=("${version%.toml.default}")
+    supported+=("${version%.toml.default}")
 done
-oldest=$(sed -n '/^\[compat\]/,/^\[[^c]/ s/^julia = "\([0-9]*\.[0-9]*\).*/\1/p' Project.toml)
-if [ -z "$oldest" ]; then
-    echo "bin/install: cannot read the oldest supported Julia version from Project.toml." >&2
+if [ ${#supported[@]} -eq 0 ]; then
+    echo "bin/install: no Manifest-v<version>.toml.default in this repository." >&2
     exit 1
-fi
-if [ ${#defaults[@]} -gt 0 ]; then
-    supported="${defaults[*]}"
-else
-    supported="$oldest or newer"
 fi
 
 is_supported() {
-    [[ $1 =~ ^([0-9]+)\.([0-9]+)$ ]] || return 1
-    local major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} v
-    if [ ${#defaults[@]} -gt 0 ]; then
-        for v in "${defaults[@]}"; do
-            [ "$v" = "$1" ] && return 0
-        done
-        return 1
-    fi
-    [ "$major" -eq "${oldest%.*}" ] && [ "$minor" -ge "${oldest#*.}" ]
+    local v
+    for v in "${supported[@]}"; do
+        [ "$v" = "$1" ] && return 0
+    done
+    return 1
 }
 
 # Print major.minor of the Julia that "julia" starts here, or nothing if there is none.
@@ -178,11 +168,13 @@ if $interactive; then
 
     active=$(active_julia)
     if ! is_supported "$active" && [ ${#installed[@]} -eq 0 ]; then
-        # Without default manifests, the newest stable version
-        newest=release
-        [ ${#defaults[@]} -eq 0 ] || newest=${defaults[${#defaults[@]}-1]}
-        echo "No supported Julia version ($supported) is installed."
-        if ask y "Install Julia ($newest) with juliaup?"; then
+        # The newest version that is released, i.e. not only tested with a pre-release
+        newest=${supported[0]}
+        for v in "${supported[@]}"; do
+            grep -q '^julia_version = ".*-' "Manifest-v$v.toml.default" || newest=$v
+        done
+        echo "None of the supported Julia versions (${supported[*]}) is installed."
+        if ask y "Install Julia $newest with juliaup?"; then
             juliaup add "$newest"
             installed=("$newest")
         else
@@ -242,7 +234,7 @@ if [ -z "$version" ]; then
     exit 1
 fi
 if ! is_supported "$version"; then
-    echo "bin/install: Julia $version is not supported, use: $supported" >&2
+    echo "bin/install: Julia $version is not supported, use one of: ${supported[*]}" >&2
     echo "  Run bin/install -i to install or select a supported version." >&2
     exit 1
 fi
@@ -269,24 +261,16 @@ julia --startup-file=no -e 'using Pkg
     end'
 
 manifest="Manifest-v$version.toml"
-if [ -f "$manifest.default" ]; then
-    if [ -f Manifest.toml ]; then
-        mv Manifest.toml Manifest.toml.bak
-        echo "Moved Manifest.toml to Manifest.toml.bak"
-    fi
-    if [ -f "$manifest" ] && ! cmp -s "$manifest" "$manifest.default"; then
-        cp "$manifest" "$manifest.bak"
-        echo "Backed up $manifest to $manifest.bak"
-    fi
-    cp "$manifest.default" "$manifest"
-    echo "Copied $manifest.default to $manifest"
-elif [ -f Manifest.toml ]; then
-    made_with=$(sed -n 's/^julia_version = "\([0-9]*\.[0-9]*\).*/\1/p' Manifest.toml)
-    if [ "$made_with" != "$version" ]; then
-        mv Manifest.toml Manifest.toml.bak
-        echo "Moved Manifest.toml, made with Julia ${made_with:-of an unknown version}, to Manifest.toml.bak"
-    fi
+if [ -f Manifest.toml ]; then
+    mv Manifest.toml Manifest.toml.bak
+    echo "Moved Manifest.toml to Manifest.toml.bak"
 fi
+if [ -f "$manifest" ] && ! cmp -s "$manifest" "$manifest.default"; then
+    cp "$manifest" "$manifest.bak"
+    echo "Backed up $manifest to $manifest.bak"
+fi
+cp "$manifest.default" "$manifest"
+echo "Copied $manifest.default to $manifest"
 # Keep local configuration files, only provide the default if there is none
 for default in .*.default *.default; do
     [ -f "$default" ] || continue
