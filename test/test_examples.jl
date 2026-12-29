@@ -106,6 +106,21 @@ has_compiler() =
 list = read(joinpath(FOLDER, "README.md"), String)
 @test all(name -> occursin("]($name)", list), SCRIPTS)
 
+# The menu without its last command, which shows it and waits for a key.
+const MENU = Module(:Menu)
+Base.include(line -> line == :(example_menu()) ? nothing : line, MENU,
+    joinpath(dirname(FOLDER), "menu.jl"))
+
+# These define a type of block without registering it, so the editor cannot show their models.
+const WITHOUT_DIAGRAM = ["15_new_block.jl", "22_external_simulator.jl"]
+
+@testset "menu" begin
+    files = first.(MENU.example_list())
+    @test all(file -> isfile(joinpath(dirname(FOLDER), file)), files)
+    @test issubset(joinpath.("features", SCRIPTS), files)
+    @test allunique(files)
+end
+
 @testset "$name" for name in SCRIPTS
     if name == "18_sil_test.jl" && !has_compiler()
         @test_skip false
@@ -115,6 +130,13 @@ list = read(joinpath(FOLDER, "README.md"), String)
     output = quietly(() -> Base.include(example, path))
     @test !isempty(output)
     @test Base.invokelatest(CHECKS[name], example)
+    # What the menu offers to show in the editor.
+    diagrams = Base.invokelatest(MENU.find_diagrams, example)
+    @test isempty(diagrams) == (name in WITHOUT_DIAGRAM)
+    for (_, diagram) in diagrams
+        session = open_editor(diagram; workspace = example, window = false, wait = false)
+        close(session)
+    end
     # The plot that it opens at the Julia prompt, but without a window.
     code = Meta.parseall(read(path, String)).args
     for command in filter(

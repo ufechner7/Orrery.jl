@@ -1,13 +1,24 @@
 # One example for each feature
 
-Each file is short, stands on its own, and prints its result. Run one at the Julia prompt:
+Each file is short, stands on its own, and prints its result. Choose one from a menu at the Julia prompt:
+
+```julia
+using SimulationLink
+include(joinpath(pkgdir(SimulationLink), "examples", "menu.jl"))
+```
+
+If you started Julia with `bin/run_julia`, type `menu()` instead. After an example, its variables are in the module
+`example`, for instance `example.out`, and the menu offers to show the block diagram in the editor. The menu also has
+the larger examples named below the table.
+
+Or run one directly:
 
 ```julia
 using SimulationLink
 include(joinpath(pkgdir(SimulationLink), "examples", "features", "04_trim.jl"))
 ```
 
-There, most also open a window with plots. From a terminal, `julia 04_trim.jl` only prints.
+At the prompt, most also open a window with plots. From a terminal, `julia 04_trim.jl` only prints.
 
 | Example | Shows |
 |---|---|
@@ -36,5 +47,6 @@ There, most also open a window with plots. From a terminal, `julia 04_trim.jl` o
 
 Processor-in-the-loop (PIL) tests, on a real board, are not possible yet.
 
-For larger models, see [aircraft_trim.jl](../aircraft_trim.jl) and [six_dof_aircraft.jl](../six_dof_aircraft.jl), or the
-**Examples** list in the editor. [park_kite.jl](../kite/park_kite.jl) flies a kite of another package, SingleLineKites.jl.
+For larger models, see [aircraft_trim.jl](../aircraft_trim.jl), [six_dof_aircraft.jl](../six_dof_aircraft.jl),
+[lorenz.jl](../lorenz.jl), or the **Examples** list in the editor. [park_kite.jl](../kite/park_kite.jl) flies a kite of
+another package, SingleLineKites.jl.

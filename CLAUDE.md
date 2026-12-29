@@ -12,6 +12,7 @@ julia --project=. test/test_model.jl                                       # one
 julia --project=. -e 'using Pkg; Pkg.test(test_args = ["model", "order"])' # named test files, in the test sandbox
 julia --project=. -e "using Pkg; Pkg.test()"                               # all tests, slow
 julia --project=. -i -e "using SimulationLink; open_editor()"              # the editor
+julia --project=. -i examples/menu.jl                                      # a menu of the examples
 julia --project=. docs/make_blocks.jl                                      # rewrite docs/blocks.md
 ```
 

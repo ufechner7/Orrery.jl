@@ -12,7 +12,8 @@ function spring(damping)
     return name_signal!(model, "mass.out", "position")
 end
 
-light, heavy = simulate(spring(0.4); stop = 20), simulate(spring(1.6); stop = 20)
+model = spring(0.4)
+light, heavy = simulate(model; stop = 20), simulate(spring(1.6); stop = 20)
 
 info = step_info(light, "position"; from = 1)           # one value is info.overshoot
 display(info)

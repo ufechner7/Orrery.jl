@@ -22,7 +22,8 @@ function heater(; anti_windup)
     return connect!(model, "oven.out" => "temperature.in")
 end
 
-good, bad = simulate(heater(; anti_windup = true); stop = 120),
+model = heater(; anti_windup = true)
+good, bad = simulate(model; stop = 120),
 simulate(heater(; anti_windup = false); stop = 120)
 println("Highest temperature (target: 60)\n")
 println("  PID that knows its limits: ", round(maximum(good["temperature"]); digits = 1))

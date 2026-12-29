@@ -103,7 +103,7 @@ save_model("ramp.toml", model)          # a readable text file, which works well
 ## Documentation
 
 - [User guide](docs/guide.md): the editor, solvers, plotting, trimming, C code, and a table of MATLAB equivalents
-- [Examples](examples/features/README.md): one short script for each feature
+- [Examples](examples/features/README.md): one short script for each feature, and a menu to run them
 - [Block reference](docs/blocks.md): the ports and settings of every block
 - Design notes: [engine](docs/design/001-engine.md), [editor](docs/design/002-editor.md),
   [C code](docs/design/003-c-code.md), [real time and links](docs/design/004-live.md)
