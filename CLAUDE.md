@@ -23,7 +23,7 @@ julia --project=. docs/make_blocks.jl                                      # rew
 
 ## Architecture
 
-The design notes in `docs/design/` (001 engine, 002 editor, 003 C code, 004 state, real time and links) explain the reasons for the design. Read the relevant one before changing that part, and update it when the design changes. `docs/review_findings.md` lists known bugs at commit `9488072` and the weak spots of the architecture.
+The design notes in `docs/design/` (001 engine, 002 editor, 003 C code, 004 state, real time and links) explain the reasons for the design. Read the relevant one before changing that part, and update it when the design changes. `docs/review_findings.md` lists the bugs found at commit `9488072`, all fixed since, and the weak spots of the architecture.
 
 All of `src/` is one flat module, and the order of the `include`s in `src/SimulationLink.jl` matters.
 

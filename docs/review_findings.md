@@ -1,25 +1,28 @@
 # Review findings
 
 These 12 bugs were found in a review of `src/` at commit `9488072` on 2026-12-28. The review was done by an AI
-assistant, Claude by Anthropic, which reported reproducing each bug by running code. The suggested fixes have
-not been tried. Line numbers refer to that commit.
+assistant, Claude by Anthropic, which reported reproducing each bug by running code. Line numbers refer to that commit.
+
+**All 12 are fixed** in `SimulationLink.jl` at commit `3acc99d`, which is merged here. The examples of findings 4 to 12
+were run again on that version, and gave the right results. The suggestions below are those of the review, and the
+actual fixes may differ.
 
 The [last section](#architecture-and-maintainability) is about the architecture of the code.
 
-| # | Issue | Where | Effect |
+| # | Issue | Where | Status |
 |---|---|---|---|
 | 1 | [`RateLimiter` misses a change of direction](#1-ratelimiter-misses-a-change-of-direction) | `blocks/history.jl` | Fixed |
 | 2 | [A SIL test can pass with wrong C code](#2-a-sil-test-can-pass-with-wrong-c-code) | `sil.jl` | Fixed |
 | 3 | [Large whole numbers overflow in expressions](#3-large-whole-numbers-overflow-in-expressions) | `expressions.jl` | Fixed |
-| 4 | [A fixed-step run can skip its last sample](#4-a-fixed-step-run-can-skip-its-last-sample) | `sampling.jl` | Wrong result |
-| 5 | [A `Relay` can start in the wrong position](#5-a-relay-can-start-in-the-wrong-position) | `blocks/signals.jl` | Wrong result |
-| 6 | [`maxstep` discards the solver in the file](#6-maxstep-discards-the-solver-in-the-file) | `scripts.jl` | Wrong solver |
-| 7 | [`step_info` fails for models with an integrator](#7-step_info-fails-for-models-with-an-integrator) | `postprocess.jl` | Wrong result or error |
-| 8 | [`Noise` cannot be trimmed or linearised](#8-noise-cannot-be-trimmed-or-linearised) | `blocks/signals.jl` | Error |
-| 9 | [`pi` and fractions are refused as variables](#9-pi-and-fractions-are-refused-as-variables) | `modelfile.jl` | Error |
-| 10 | [`resample_signals` can refuse its own times](#10-resample_signals-can-refuse-its-own-times) | `postprocess.jl` | Error |
-| 11 | [Continued runs stop at 10 million samples](#11-continued-runs-stop-at-10-million-samples) | `sampling.jl` | Error |
-| 12 | [Continue in the editor can lose a run](#12-continue-in-the-editor-can-lose-a-run) | `editor.jl` | Lost result |
+| 4 | [A fixed-step run can skip its last sample](#4-a-fixed-step-run-can-skip-its-last-sample) | `sampling.jl` | Fixed |
+| 5 | [A `Relay` can start in the wrong position](#5-a-relay-can-start-in-the-wrong-position) | `blocks/signals.jl` | Fixed |
+| 6 | [`maxstep` discards the solver in the file](#6-maxstep-discards-the-solver-in-the-file) | `scripts.jl` | Fixed |
+| 7 | [`step_info` fails for models with an integrator](#7-step_info-fails-for-models-with-an-integrator) | `postprocess.jl` | Fixed |
+| 8 | [`Noise` cannot be trimmed or linearised](#8-noise-cannot-be-trimmed-or-linearised) | `blocks/signals.jl` | Fixed |
+| 9 | [`pi` and fractions are refused as variables](#9-pi-and-fractions-are-refused-as-variables) | `modelfile.jl` | Fixed |
+| 10 | [`resample_signals` can refuse its own times](#10-resample_signals-can-refuse-its-own-times) | `postprocess.jl` | Fixed |
+| 11 | [Continued runs stop at 10 million samples](#11-continued-runs-stop-at-10-million-samples) | `sampling.jl` | Fixed |
+| 12 | [Continue in the editor can lose a run](#12-continue-in-the-editor-can-lose-a-run) | `editor.jl` | Fixed |
 
 ## Wrong results without an error
 
@@ -36,13 +39,12 @@ is wrong by up to 0.31 compared with a reference in steps of 1e-5 s. A smaller `
 **Fixed** by using two conditions for each element, one for each direction, as `Saturation` does. The error in the
 example is now below 2e-5.
 
-**Still open:**
+Two related problems were fixed later:
 
-- If the input turns within a step while the limiter is not limiting, the limiter can still start limiting too late,
-  because it compares the input only with its output at the start of the step. `RateLimiter(-1, Inf)` with the same
-  input is wrong by up to 0.06, or 0.0001 with `maxstep = 0.01`.
-- `Backlash` ([src/blocks/signals.jl](../src/blocks/signals.jl#L226), line 226) also has one condition for both sides,
-  although its help text asks for a small `maxstep`.
+- If the input turned within a step while the limiter was not limiting, it could start limiting too late. See issue
+  [#17](https://github.com/aryanptel/SimulationLink.jl/issues/17).
+- `Backlash` also had one condition for both sides, and was inaccurate without a small `maxstep`. See issue
+  [#18](https://github.com/aryanptel/SimulationLink.jl/issues/18).
 
 ### 2. A SIL test can pass with wrong C code
 
@@ -83,6 +85,8 @@ it as already done, so it is never made up for.
 **Example:** `Clock` into `ZeroOrderHold(0.1)`, with `simulate(c; stop = 0.1 + 0.2, step = 0.01)`, ends at 0.2. The
 variable-step solver gives 0.3.
 
+**Fixed**, see issue [#8](https://github.com/aryanptel/SimulationLink.jl/issues/8).
+
 **Suggested fix:** In `sample_ticks` too, move a tick within rounding of the end of the run to the end.
 
 ### 5. A `Relay` can start in the wrong position
@@ -95,6 +99,8 @@ between the two switching points.
 **Example:** `Sine(amplitude = 2.0)` into `Relay(1, -1)`, with `o = operating_point(q; time = 3.0)`. The point says
 that the relay's output is 1, but `simulate(q; from = o, start = 3.0, stop = 3.1)` begins at 0. Continuing from a
 `SimulationResult` is correct.
+
+**Fixed**, see issue [#9](https://github.com/aryanptel/SimulationLink.jl/issues/9).
 
 **Suggested fix:** Keep the state in `keep_state` and `restore_state!`, and do not let `start!` change a restored state.
 `RelayStart` should use it too, so that `linearise` sees the right output.
@@ -109,6 +115,8 @@ The help text says that the file's solver is used unless another is given.
 **Example:** For a file with `solver = "stiff"` and a time constant of 1e-5 s, `simulate(f)` records 511 points, but
 `simulate(f; maxstep = 0.002)` records 28523, because it uses the ordinary solver.
 
+**Fixed**, see issue [#10](https://github.com/aryanptel/SimulationLink.jl/issues/10).
+
 **Suggested fix:** Keep the file's `method` and `step` if only `maxstep` is given.
 
 ### 7. `step_info` fails for models with an integrator
@@ -120,6 +128,8 @@ integrator at about -1e-16, which passes the check. The final value is then calc
 
 **Example:** A model with an integrator and a lag had the calculated poles -0.143 and -6.7e-16. `step_info` gave a final
 value of 1.196e16 instead of NaN. With other values it threw a `SingularException`.
+
+**Fixed**, see issue [#11](https://github.com/aryanptel/SimulationLink.jl/issues/11).
 
 **Suggested fix:** Use `is_stable`, which already allows for rounding.
 
@@ -135,6 +145,8 @@ numbers there, and `update!` cannot convert the changed value to a whole number.
 **Example:** `linearise(m)`, `trim(m)` and `findop(m, operspec(m))` throw an `InexactError` if the model contains
 `Noise(1.0, 0.1)`.
 
+**Fixed**, see issue [#12](https://github.com/aryanptel/SimulationLink.jl/issues/12).
+
 **Suggested fix:** Give `Noise` a `linear_form` without memory that outputs its mean, with matching `keep_state` and
 `restore_state!`.
 
@@ -148,6 +160,8 @@ if they come from the workspace.
 **Example:** `load_model("a.toml"; k = pi)`, `load_model("a.toml"; k = 1//3)` and
 `simulate("a.toml"; parameters = (k = pi,))` throw a `MethodError`.
 
+**Fixed**, see issue [#13](https://github.com/aryanptel/SimulationLink.jl/issues/13).
+
 **Suggested fix:** Add `plain(value::Real) = Float64(value)`.
 
 ### 10. `resample_signals` can refuse its own times
@@ -158,6 +172,8 @@ if they come from the workspace.
 the end of the run. It is then refused with "the times must be in order, and within the run".
 
 **Example:** A result that ends at `3 * 0.3`, which is 0.8999999999999999, resampled with a step of 0.3.
+
+**Fixed**, see issue [#14](https://github.com/aryanptel/SimulationLink.jl/issues/14).
 
 **Suggested fix:** Limit the times to `last(result.time)`.
 
@@ -171,6 +187,8 @@ run begins.
 **Example:** A model with `ZeroOrderHold(0.001)`, continued from 20000 s to 20000.1 s, needs about 100 samples. It
 throws "this run needs about 2.0e7 samples, and the limit is 10000000". At 1 kHz, no run can go on past 10000 s.
 
+**Fixed**, see issue [#15](https://github.com/aryanptel/SimulationLink.jl/issues/15).
+
 **Suggested fix:** Apply the limit to the time from `now` to `t1`, and make only the ticks and steps after `now`.
 
 ### 12. Continue in the editor can lose a run
@@ -182,6 +200,8 @@ also needs the same inputs, and this is only checked after the simulation.
 
 **Example:** Run a model with `a.out` wired to `i.in`, move the wire to `b.out`, and continue. The new part is simulated,
 then lost with the error "the results do not hold the same signals".
+
+**Fixed**, see issue [#16](https://github.com/aryanptel/SimulationLink.jl/issues/16).
 
 **Suggested fix:** Check this before the run, or join only the signals that both results have.
 
@@ -220,7 +240,7 @@ parts of the other files.
 
 ### Recommendations, in order
 
-1. Fix the 12 issues above, each with a regression test.
+1. Fix the 12 issues above, each with a regression test. (The fixes are done.)
 2. Add a test that takes every registered block through simulation at two tolerances, trimming, linearising, and a stop
    and continue. This should catch most bugs caused by the hidden rules.
 3. Put all comparisons of times in one helper function.
