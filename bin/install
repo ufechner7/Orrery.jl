@@ -320,6 +320,8 @@ if $interactive; then
         echo "cd $root"
     fi
     echo "bin/run_julia"
-    echo "and then open the editor, which has a list of examples, by typing:"
+    echo "and then get a menu with the examples by typing:"
+    echo "menu()"
+    echo "or open the graphical editor by typing:"
     echo "open_editor()"
 fi

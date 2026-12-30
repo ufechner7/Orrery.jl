@@ -118,7 +118,7 @@ The block library can be extended in four ways:
 ## Documentation
 
 - [User guide](docs/guide.md): construction, simulation and analysis of models, from a first control loop to C code generation
-- [Examples](examples/features/README.md): a short script for each feature
+- [Examples](examples/features/README.md): a short script for each feature, and a menu to run them
 - [Block reference](docs/blocks.md): the ports and settings of every block
 - Design notes on the internal structure of the tool: [engine](docs/design/001-engine.md), [editor](docs/design/002-editor.md),
   [C code](docs/design/003-c-code.md), [real time and links](docs/design/004-live.md)

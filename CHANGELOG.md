@@ -23,6 +23,7 @@ The first public version. The interface may still change.
 - Links to keyboards, joysticks, UDP, FlightGear and ArduPilot
 - Atmosphere, gravity, and a six degree of freedom aircraft as an example
 - Examples of a block around a simulator with its own solver, one of them a kite of SingleLineKites.jl
+- A menu to run the examples and show their block diagrams, `examples/menu.jl`
 
 ### Known limits
 

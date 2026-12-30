@@ -17,10 +17,10 @@ The script
     (this repository has no script to create one)
   - loads Revise, if it is available (e.g. in the global environment), and then
     Embody
+  - defines the function menu(), which shows a menu to run the examples
 
 It works from any folder. No options for threads or processes are added, because
-Embody does not need them; you can pass them yourself. There is no menu():
-type open_editor() and choose an example there.
+Embody does not need them; you can pass them yourself.
 
 All arguments are passed to Julia. If the first argument that is not an option ends
 with .jl, that file is included after Embody is loaded, the remaining
@@ -83,6 +83,7 @@ julia_init='if Base.find_package("Revise") !== nothing
     using Revise
 end
 using Embody
+menu() = include(joinpath(pkgdir(Embody), "examples", "menu.jl"))
 if !isempty(ARGS) && endswith(ARGS[1], ".jl")
     include(abspath(popfirst!(ARGS)))
 end'

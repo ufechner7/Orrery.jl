@@ -28,7 +28,8 @@ for gain in (0.2, 0.5, 2.0)
 end
 
 # The curve itself, as numbers:
-response = step_response(linearise(roll_loop(0.5)); stop = 5)
+model = roll_loop(0.5)
+response = step_response(linearise(model); stop = 5)
 println(
     "\nHighest point with gain 0.5:   ", round(maximum(response.response); digits = 3), " at ",
     round(response.time[argmax(response.response[:, 1, 1])]; digits = 2), " s")
