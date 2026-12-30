@@ -135,8 +135,8 @@ end
     diagrams = Base.invokelatest(MENU.find_diagrams, example)
     @test isempty(diagrams) == (name in WITHOUT_DIAGRAM)
     for (_, diagram) in diagrams
-        session = open_editor(diagram; workspace = example, window = false, wait = false)
-        close(session)
+        quietly(() -> close(open_editor(
+            diagram; workspace = example, window = false, wait = false)))
     end
     # The plot that it opens at the Julia prompt, but without a window.
     code = Meta.parseall(read(path, String)).args
