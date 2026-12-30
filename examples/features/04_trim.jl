@@ -3,7 +3,7 @@
 # An aircraft in level flight: mass * dV/dt = thrust - drag, with drag = 0.5 rho V^2 S CD.
 # Which thrust holds 60 m/s?
 
-using SimulationLink
+using Embody
 
 function aircraft()
     model = Model("aircraft")

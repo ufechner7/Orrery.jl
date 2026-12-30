@@ -1,6 +1,6 @@
 module EnvironmentTests
 
-using SimulationLink, Test
+using Embody, Test
 
 function air(altitude; options...)
     model = Model("t")

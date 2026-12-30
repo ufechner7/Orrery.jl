@@ -1,6 +1,6 @@
 module StateTests
 
-using SimulationLink, Test
+using Embody, Test
 
 # One of each kind of memory, with events that do not fall on samples.
 function mixed(gain = 1.0)
@@ -40,7 +40,7 @@ end
 
 @testset "the example models" begin
     for name in ("autopilot_modes", "digital_motor_control")
-        model = load_model(joinpath(pkgdir(SimulationLink), "examples", "$name.toml"))
+        model = load_model(joinpath(pkgdir(Embody), "examples", "$name.toml"))
         whole = simulate(model; stop = 6, step = 0.001)
         joined = simulate(model; stop = 2.5, step = 0.001)
         joined = vcat(joined, simulate(model; from = joined, stop = 6, step = 0.001))

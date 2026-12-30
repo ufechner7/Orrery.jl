@@ -1,6 +1,6 @@
 # Keep a large diagram readable: subsystems, and Goto and From blocks instead of long wires.
 
-using SimulationLink
+using Embody
 
 # A model with Inport and Outport blocks can be used as one block in another.
 controller = Model("controller")

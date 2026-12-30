@@ -1,6 +1,6 @@
 # Name signals, plot them, measure them, and compare two runs.
 
-using SimulationLink
+using Embody
 
 function spring(damping)
     model = Model("spring")
@@ -23,7 +23,8 @@ println()
 
 frequencies = spectrum(light, "position"; from = 1)
 strongest_hz = frequencies.frequency[argmax(frequencies.amplitude[2:end]) + 1]
-println("Swings at:           ", round(strongest_hz; digits = 2), " Hz   (natural frequency: 2 rad/s = 0.32 Hz)")
+println("Swings at:           ", round(strongest_hz; digits = 2),
+    " Hz   (natural frequency: 2 rad/s = 0.32 Hz)")
 
 difference = compare_results(light, heavy, "position")
 println("Effect of damping:   ", round(difference.largest; digits = 2),

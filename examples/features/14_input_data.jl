@@ -1,6 +1,6 @@
 # Drive a model with data, such as a recorded flight.
 
-using SimulationLink
+using Embody
 
 model = Model("aircraft")
 add!(model, "elevator", Inport())

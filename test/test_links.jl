@@ -1,9 +1,9 @@
 module LinkTests
 
-using SimulationLink, Test, Sockets
-using SimulationLink: flightgear_packet, read_flightgear_controls!, listen_on, latest,
-                      send_back,
-                      close_udp
+using Embody, Test, Sockets
+using Embody: flightgear_packet, read_flightgear_controls!, listen_on, latest,
+              send_back,
+              close_udp
 import JSON
 
 connect_all!(model, pairs...) = foreach(pair -> connect!(model, pair), pairs)

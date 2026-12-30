@@ -1,7 +1,7 @@
 import { call, sayGoodbye } from "./api.js";
 import { byId, html, toast } from "./dom.js";
 import { allBlocks, app, ask, canRedo, canUndo, check, copySelection, deleteSelection, edit, emptyDocument, enter, fetchChanges, flipSelection,
-  fullName, groupSelection, isDirty, isReference, isSubsystem, markSaved, paste, redo, replaceDocument, setRunProblems, settled, snapshot, undo, usedFromWorkspace, wouldLose } from "./model.js";
+  fullName, groupSelection, isDirty, isReference, isSubsystem, markSaved, moveSelection, paste, redo, replaceDocument, setRunProblems, settled, snapshot, undo, usedFromWorkspace, wouldLose } from "./model.js";
 import { addInMiddle, busyWithMouse, cancelGesture, draw, fit, onOpenBlock, zoom } from "./canvas.js";
 import { openAnalysis } from "./analysis.js";
 import { openCode } from "./code.js";
@@ -21,8 +21,8 @@ let modelOfRun = null;     // the model as it was when last run
 
 // ---- Drawing everything ----
 
-// Everything that affects the results of a run, so not where blocks are.
-const isLayout = (key, value) => key === "layout" && typeof value === "object" && !Array.isArray(value);
+// Everything that affects the results of a run, so not where blocks and wires are.
+const isLayout = (key, value) => (key === "layout" && typeof value === "object" && !Array.isArray(value)) || (key === "bends" && Array.isArray(value));
 const essentials = () => { const { name, analysis, linear_points, ...rest } = app.root;
   if (rest.simulation.from === "trim") rest.analysis = analysis;
   return JSON.stringify([rest, usedFromWorkspace()], (key, value) => isLayout(key, value) ? undefined : value); };
@@ -59,7 +59,7 @@ app.onChange = () => {
   byId("real-time").checked = (app.root.simulation.pace ?? 0) > 0;
   byId("real-time").disabled = running;
   keepScopes(new Set([...allBlocks()].filter(({ block }) => block.type === "Scope").map(({ name }) => name)));
-  document.title = `${isDirty() ? "● " : ""}${app.root.name} – SimulationLink`;
+  document.title = `${isDirty() ? "● " : ""}${app.root.name} – Embody`;
   if (modelOfRun !== null) setStale(essentials() !== modelOfRun);
 };
 
@@ -235,7 +235,7 @@ function group() {
 // ---- Files ----
 
 const pickers = "showOpenFilePicker" in window;     // Edge and Chrome
-const fileTypes = { types: [{ description: "SimulationLink model", accept: { "application/toml": [".toml"] } }] };
+const fileTypes = { types: [{ description: "Embody model", accept: { "application/toml": [".toml"] } }] };
 const mayDiscard = () => !wouldLose() || confirm("Discard the unsaved changes to this model?");
 
 function show(doc, newFile, place = newFile?.path ? "file" : "unknown", linked = false) {
@@ -400,9 +400,7 @@ document.addEventListener("keydown", event => {
   if (key === "f") return does(flipSelection);
   if (key === " ") return does(fit);
   const step = { arrowleft: [-10, 0], arrowright: [10, 0], arrowup: [0, -10], arrowdown: [0, 10] }[key];
-  if (step && app.selection.size) does(() => edit(doc => {
-    for (const name of app.selection) { doc.layout[name].x += step[0]; doc.layout[name].y += step[1]; }
-  }));
+  if (step && app.selection.size) does(() => moveSelection(...step));
 });
 
 // Hide a side panel, or bring it back.
@@ -446,7 +444,7 @@ try {
   if (start.plots) {
     plotsOnly = true;
     document.body.classList.add("plots-only");
-    document.title = "Signals – SimulationLink";
+    document.title = "Signals – Embody";
     setResults([], start.runs);
     openPlots({ ...start.plots, compare: "all" });
   } else {

@@ -10,7 +10,7 @@ To write a block, extend the functions it needs: `inports`, `outports`,
 `switch_times`, `outputs!`, `derivatives!` and `update!`. Blocks that switch or need
 the past can also use `condition_count`, `conditions!`, `event!`, `turn_count`,
 `turning_values!`, `start!`, `accept!`, `resume!`, `largest_step` and `usual_step`. They are not exported, so extend them
-as `SimulationLink.outputs!(...) = ...`. Use [`check_block`](@ref) to test the result.
+as `Embody.outputs!(...) = ...`. Use [`check_block`](@ref) to test the result.
 """
 abstract type AbstractBlock end
 

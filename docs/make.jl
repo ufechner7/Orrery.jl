@@ -4,9 +4,9 @@
 #   julia --project=docs docs/make.jl
 #
 # The pages in docs/src are copies, made here. Edit the originals.
-using Documenter, SimulationLink
+using Documenter, Embody
 
-const REPOSITORY = "github.com/aryanptel/SimulationLink.jl"
+const REPOSITORY = "github.com/aryanptel/Embody.jl"
 const ROOT = dirname(@__DIR__)
 const SOURCE = joinpath(@__DIR__, "src")
 
@@ -14,6 +14,14 @@ const SOURCE = joinpath(@__DIR__, "src")
 const PAGES = [
     "README.md" => "index.md",
     "docs/guide.md" => "guide.md",
+    "docs/guide/gettingStarted.md" => "guide/gettingStarted.md",
+    "docs/guide/editor.md" => "guide/editor.md",
+    "docs/guide/models.md" => "guide/models.md",
+    "docs/guide/simulation.md" => "guide/simulation.md",
+    "docs/guide/analysis.md" => "guide/analysis.md",
+    "docs/guide/realTime.md" => "guide/realTime.md",
+    "docs/guide/cCode.md" => "guide/cCode.md",
+    "docs/guide/troubleshooting.md" => "guide/troubleshooting.md",
     "examples/features/README.md" => "examples.md",
     "docs/blocks.md" => "blocks.md",
     "docs/design/001-engine.md" => "design/001-engine.md",
@@ -51,10 +59,10 @@ function website_link(target, file)
     ispath(joinpath(ROOT, full)) || error("$file links to $target, which does not exist")
     page = findfirst(entry -> entry.first == full, PAGES)
     # Pictures are copied to the website.
-    startswith(full, "docs/images/") && return replace(full, "docs/" => "")
-    page === nothing && return "https://$REPOSITORY/blob/main/$full"
+    isPicture = startswith(full, "docs/images/")
+    page === nothing && !isPicture && return "https://$REPOSITORY/blob/main/$full"
     here = PAGES[findfirst(entry -> entry.first == file, PAGES)].second
-    there = PAGES[page].second
+    there = isPicture ? replace(full, "docs/" => "") : PAGES[page].second
     link = here == there ? "" :
            replace(relpath(there, isempty(dirname(here)) ? "." : dirname(here)), '\\' =>
         '/')
@@ -67,8 +75,9 @@ end
 # Before Julia 1.14, Markdown takes the `_` in names such as 01_first_model.jl for emphasis, unlike GitHub.
 # Code and the targets of links stay as they are.
 function escape_underscores(line)
-    return replace(line, r"(`+).*?\1|\]\([^)]*\)|(?<=[^\W_])_(?=[^\W_])" =>
-        found -> found == "_" ? "\\_" : found)
+    return replace(line,
+        r"(`+).*?\1|\]\([^)]*\)|(?<=[^\W_])_(?=[^\W_])" =>
+            found -> found == "_" ? "\\_" : found)
 end
 
 function copy_page(file, page)
@@ -76,8 +85,14 @@ function copy_page(file, page)
     lines = map(lines_of(file)) do line
         startswith(strip(line), "```") && (inCode = !inCode)
         inCode && return line
-        linked = replace(line, r"\]\(([^)\s]+)\)" =>
-            found -> "](" * website_link(found[3:(end - 1)], file) * ")")
+        # GitHub shows a player for the video, and the website needs a link.
+        startswith(line, "https://github.com/user-attachments/") &&
+            return "[Watch the video]($line)"
+        # Without the colon, Julia aligns the columns of a table to the right.
+        occursin(r"^\|(-+\|)+$", line) && return replace(line, "|-" => "|:-")
+        linked = replace(line,
+            r"\]\(([^)\s]+)\)" =>
+                found -> "](" * website_link(found[3:(end - 1)], file) * ")")
         return escape_underscores(linked)
     end
     path = joinpath(SOURCE, page)
@@ -97,7 +112,7 @@ write(
   ```
 
   ```@autodocs
-  Modules = [SimulationLink]
+  Modules = [Embody]
   Private = false
   ```
 
@@ -105,18 +120,27 @@ write(
   """)
 
 makedocs(;
-    sitename = "SimulationLink",
-    modules = [SimulationLink],
+    sitename = "Embody",
+    modules = [Embody],
     checkdocs = :exports,
-    repo = Remotes.GitHub("aryanptel", "SimulationLink.jl"),
+    repo = Remotes.GitHub("aryanptel", "Embody.jl"),
     format = Documenter.HTML(;
-        canonical = "https://aryanptel.github.io/SimulationLink.jl",
+        canonical = "https://aryanptel.github.io/Embody.jl",
         size_threshold_warn = 300 * 1024,        # the reference is one long page
         size_threshold = 500 * 1024,
         prettyurls = get(ENV, "CI", "false") == "true"),
     pages = [
         "Home" => "index.md",
-        "User guide" => "guide.md",
+        "User guide" => [
+            "Overview" => "guide.md",
+            "Getting started" => "guide/gettingStarted.md",
+            "The editor" => "guide/editor.md",
+            "Building models" => "guide/models.md",
+            "Running simulations" => "guide/simulation.md",
+            "Analysis and control design" => "guide/analysis.md",
+            "Real time and links" => "guide/realTime.md",
+            "C code" => "guide/cCode.md",
+            "Troubleshooting" => "guide/troubleshooting.md"],
         "Examples" => "examples.md",
         "Block reference" => "blocks.md",
         "Functions and types" => "reference.md",

@@ -63,9 +63,9 @@ Rules for block authors:
 1. These functions have no side effects. The solver may call them many times per
    step, and may go back and retry a step. Memory belongs in `x` or `z`.
 2. `outputs!` must not read an input declared as non-feedthrough, because that
-   value may not be computed yet. A test helper will check this.
-3. Do not force values to `Float64` inside these functions. Linearisation will
-   pass special number types through them to obtain exact derivatives.
+   value may not be computed yet.
+3. Do not force values to `Float64` inside these functions. Other number
+   types, such as `BigFloat`, should pass through unchanged.
 4. A periodic block cannot have continuous states.
 
 `feedthrough` defaults to `true` because that is the safe mistake: a wrong `true`
@@ -89,7 +89,7 @@ Port(:omega; size = (3,), unit = "rad/s", frame = "body")
   declare names must agree. An ordinary block treats a bus as a vector.
 
 **Storage:** all signals live in one flat array, and blocks receive views into it.
-This aims for no memory allocation per step, which the Task 16 benchmark will check.
+So evaluating the built-in blocks needs no memory allocation, which the tests check for the basic blocks and for connections.
 
 ## 3. From model to simulation
 
@@ -240,7 +240,7 @@ Models are saved as TOML with a `format_version`, by `save_model` and the editor
 | 4 | Model evaluation | One rate-aware engine using DifferentialEquations.jl solvers | Less automatic simplification than ModelingToolkit |
 | 5 | Oldest Julia version | 1.10 | Cannot use features from newer versions |
 
-## 7. How we will know it works
+## 7. How we know it works
 
 - Step into an integrator gives a ramp.
 - First and second order step responses match their exact solutions.

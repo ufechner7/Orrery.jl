@@ -2,7 +2,7 @@
 #
 # A very fast actuator (time constant 0.1 ms) drives a slow aircraft mode (5 s).
 
-using SimulationLink
+using Embody
 
 model = Model("fast_and_slow")
 add!(model, "command", Step(; time = 0))

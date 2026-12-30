@@ -1,8 +1,8 @@
 module EditorTests
 
-using SimulationLink, Test
+using Embody, Test
 import HTTP, JSON
-using SimulationLink: start_editor, points_to_plot, example_names
+using Embody: start_editor, points_to_plot, example_names
 
 function call(session, action, body = Dict(); token = session.token)
     result = HTTP.post("http://127.0.0.1:$(HTTP.port(session.server))/api/$action",
@@ -380,7 +380,7 @@ try
         status, answer = ask(motor, "controller")
         @test status == 200 && answer["period"] == 0.01
         @test [file["name"] for file in answer["files"]] == ["controller.h", "controller.c"]
-        @test all(startswith(file["text"], SimulationLink.C_MARK)
+        @test all(startswith(file["text"], Embody.C_MARK)
         for file in answer["files"])
         @test occursin("no Outport", only(ask(motor, nothing)[2]["problems"])["message"])
 
@@ -494,8 +494,8 @@ end
 
     blocked = Module(:Blocked)
     Core.eval(blocked, :(const out = 1))
-    @test !SimulationLink.set_variable(blocked, "out", "x")
-    @test SimulationLink.set_variable(nothing, "out", "x")
+    @test !Embody.set_variable(blocked, "out", "x")
+    @test Embody.set_variable(nothing, "out", "x")
 end
 
 @testset "closing" begin

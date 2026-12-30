@@ -15,7 +15,7 @@
 # 9.1 in the lectures of E. G. Tulapurkara, Flight Dynamics II, IIT Madras (NPTEL). The effects
 # of the controls are not given there, and are only typical values.
 
-using SimulationLink
+using Embody
 
 file = joinpath(@__DIR__, "six_dof_aircraft.toml")
 
@@ -52,7 +52,8 @@ angles.known = [true, false, true]
 angles.steady = [true, true, false]                         # the heading keeps changing
 turn = findop(file, spec)
 turning_radps = turn["body_rates"][3] / (cos(turn["bank"]) * cos(turn["pitch"]))
-println("\nIn the turn, the heading changes by ", round(rad2deg(turning_radps); digits = 2), " degrees per second")
+println("\nIn the turn, the heading changes by ",
+    round(rad2deg(turning_radps); digits = 2), " degrees per second")
 
 # ---- Linearise, and look at the stability ----
 

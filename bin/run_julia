@@ -6,7 +6,7 @@ print_usage() {
     cat <<'USAGE'
 Usage: bin/run_julia [-h|--help] [julia options] [script.jl [script args...]]
 
-Start an interactive Julia REPL for SimulationLink, usually via the alias `jl`.
+Start an interactive Julia REPL for Embody, usually via the alias `jl`.
 
 The script
   - sets JULIA_PKG_SERVER_REGISTRY_PREFERENCE=eager
@@ -16,14 +16,14 @@ The script
   - uses the system image bin/kps-image-<major.minor>.so if it exists
     (this repository has no script to create one)
   - loads Revise, if it is available (e.g. in the global environment), and then
-    SimulationLink
+    Embody
 
 It works from any folder. No options for threads or processes are added, because
-SimulationLink does not need them; you can pass them yourself. There is no menu():
+Embody does not need them; you can pass them yourself. There is no menu():
 type open_editor() and choose an example there.
 
 All arguments are passed to Julia. If the first argument that is not an option ends
-with .jl, that file is included after SimulationLink is loaded, the remaining
+with .jl, that file is included after Embody is loaded, the remaining
 arguments are available in ARGS, and the REPL stays open afterwards. With -e or -E,
 Julia exits after running the code, unless you also pass -i.
 
@@ -82,7 +82,7 @@ done
 julia_init='if Base.find_package("Revise") !== nothing
     using Revise
 end
-using SimulationLink
+using Embody
 if !isempty(ARGS) && endswith(ARGS[1], ".jl")
     include(abspath(popfirst!(ARGS)))
 end'

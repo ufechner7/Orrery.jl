@@ -1,8 +1,8 @@
 module LiveTests
 
-using SimulationLink, Test
-using SimulationLink: LiveRun, set_keys!, recent_result, start_editor, trim_document,
-                      read_document
+using Embody, Test
+using Embody: LiveRun, set_keys!, recent_result, start_editor, trim_document,
+              read_document
 import HTTP, JSON
 
 @testset "in step with the clock" begin
@@ -62,7 +62,7 @@ end
 end
 
 @testset "fly the aircraft" begin
-    path = joinpath(pkgdir(SimulationLink), "examples", "fly_aircraft.toml")
+    path = joinpath(pkgdir(Embody), "examples", "fly_aircraft.toml")
     @test read_document(path)["simulation"]["pace"] == 1
     level = simulate(path; stop = 5)
     @test level["aircraft.altitude"][end] ≈ 300 atol = 1e-3
@@ -135,15 +135,15 @@ end
 end
 
 @testset "going on after a wire was moved" begin
-    session = SimulationLink.start_editor()
+    session = Embody.start_editor()
     model = Model("t")
     add!(model, "a", Constant(1))
     add!(model, "b", Constant(2))
     add!(model, "i", Integrator())
     connect!(model, "a.out" => "i.in")
-    run(stop; go_on) = (doc = SimulationLink.document(model);
+    run(stop; go_on) = (doc = Embody.document(model);
         doc["simulation"] = Dict{String, Any}("stop" => stop);
-        SimulationLink.run_document(session, doc; go_on))
+        Embody.run_document(session, doc; go_on))
     try
         @test !haskey(run(1.0; go_on = false), :problems)
         delete!(model.sources, (model.numbers["i"], 1))

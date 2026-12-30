@@ -1,8 +1,8 @@
 module SILTests
 
-using SimulationLink, Test
-using SimulationLink: CCode, Periodic, c_code, compare_samples, find_c_compiler, read_coverage,
-                      reaches_output, replace_controller, signal_slot, test_code
+using Embody, Test
+using Embody: CCode, Periodic, c_code, compare_samples, find_c_compiler, read_coverage,
+              reaches_output, replace_controller, signal_slot, test_code
 using Random: Xoshiro
 
 connect_all!(model, connections...) = (foreach(c -> connect!(model, c), connections); model)
@@ -14,7 +14,7 @@ message(action) =
         sprint(showerror, err)
     end
 function motor()
-    load_model(joinpath(pkgdir(SimulationLink), "examples", "digital_motor_control.toml"))
+    load_model(joinpath(pkgdir(Embody), "examples", "digital_motor_control.toml"))
 end
 
 # A controller with blocks between its input `e` and output `u`.
@@ -92,6 +92,7 @@ end
     @test !agree([Inf, 1, 2], [0, 500, 7]) && !agree([Inf, 1, 2], [Inf, 1, 2.1])
     @test compare([Inf, 1, 2], [Inf, 1, 2.1]).allowed ≈ 2.1e-6
     for (a, b) in ((Inf, 5), (NaN, 5), (Inf, -Inf), (NaN, Inf)), (x, y) in ((a, b), (b, a))
+
         found = compare([1, x, 2], [1, y, 2])
         @test found.largest == Inf && found.at == 1 && found.allowed < 1
     end

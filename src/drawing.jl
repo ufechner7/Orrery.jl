@@ -39,7 +39,13 @@ function merge_level(old, known, new)
         return haskey(block, "blocks") ? merge(entry, merge_level(drawn, before, block)) :
                entry
     end
-    merged["connections"] = new["connections"]
+    # Where the user put a wire, as long as it still connects the same ports.
+    bends = Dict((wire["from"], wire["to"]) => wire["bends"]
+    for wire in get(old, "connections", []) if haskey(wire, "bends"))
+    merged["connections"] = map(new["connections"]) do wire
+        ends = (wire["from"], wire["to"])
+        haskey(bends, ends) ? merge(wire, Dict("bends" => bends[ends])) : wire
+    end
     return merged
 end
 

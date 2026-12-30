@@ -2,7 +2,7 @@
 #
 # This needs a C compiler: gcc or clang, or on Windows also gcc in WSL.
 
-using SimulationLink
+using Embody
 
 model = load_model(joinpath(@__DIR__, "..", "digital_motor_control.toml"))
 result = sil_test(model, "controller"; stop = 2)

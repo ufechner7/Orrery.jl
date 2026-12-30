@@ -1,14 +1,14 @@
 module ModelTests
 
-using SimulationLink, Test
+using Embody, Test
 
 # A block with whatever ports a test needs.
 struct Ports <: AbstractBlock
     ins::Tuple
     outs::Tuple
 end
-SimulationLink.inports(block::Ports) = block.ins
-SimulationLink.outports(block::Ports) = block.outs
+Embody.inports(block::Ports) = block.ins
+Embody.outports(block::Ports) = block.outs
 
 source(; options...) = Ports((), (Port(:out; options...),))
 sink(; options...) = Ports((Port(:in; options...),), ())

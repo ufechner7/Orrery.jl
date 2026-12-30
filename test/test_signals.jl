@@ -1,7 +1,7 @@
 module SignalTests
 
 # Vector and matrix signals through whole models.
-using SimulationLink, Test
+using Embody, Test
 
 function build(blocks, connections)
     model = Model("test")

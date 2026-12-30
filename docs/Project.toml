@@ -1,9 +1,9 @@
 [deps]
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
-SimulationLink = "33b00003-9b64-4d13-a48c-3241dd56351c"
+Embody = "33b00003-9b64-4d13-a48c-3241dd56351c"
 
 [sources]
-SimulationLink = {path = ".."}
+Embody = {path = ".."}
 
 [compat]
 Documenter = "1"

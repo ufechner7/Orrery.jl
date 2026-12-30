@@ -1,6 +1,6 @@
 module NonlinearTests
 
-using SimulationLink, Test
+using Embody, Test
 mean(v) = sum(v) / length(v)
 std(v) = sqrt(mean(abs2.(v .- mean(v))))
 

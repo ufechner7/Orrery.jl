@@ -2,7 +2,7 @@
 #
 # A heater can give only 0 to 100 W, so a large step in the target keeps it at the limit for a while.
 
-using SimulationLink
+using Embody
 
 function heater(; anti_windup)
     model = Model("heater")

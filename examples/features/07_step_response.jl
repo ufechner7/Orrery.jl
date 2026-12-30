@@ -2,7 +2,7 @@
 #
 # A roll angle loop: command -> controller -> aircraft -> back
 
-using SimulationLink
+using Embody
 
 function roll_loop(gain)
     model = Model("roll")

@@ -16,7 +16,10 @@ function simplify(points) {
   for (const p of points) {
     const a = result.at(-1), b = result.at(-2);
     if (a && a.x === p.x && a.y === p.y) continue;
-    if (b && ((a.x === b.x && a.x === p.x) || (a.y === b.y && a.y === p.y))) result.pop();
+    if (b && ((a.x === b.x && a.x === p.x) || (a.y === b.y && a.y === p.y))) {
+      result.pop();
+      if (b.x === p.x && b.y === p.y) continue;      // it went there and back
+    }
     result.push(p);
   }
   return result;
@@ -79,6 +82,45 @@ export function route(from, to, boxes, others) {
   }
   return best ?? simplify([from, start, { x: start.x, y: end.y }, end, to]);
 }
+
+// ---- Paths placed by hand ----
+
+// A wire that was dragged keeps its `bends`: where its pieces between the first and the last lie,
+// in turn the x of one that goes up or down and the y of one that goes across. The first and last pieces
+// belong to the ports, so the wire stretches when a block moves.
+
+// The points of such a wire, or null where the bends do not fit the ports, as after flipping a block.
+export function pathThrough(from, to, bends) {
+  const across = to.dy === 0;                  // how the wire arrives
+  if ((bends.length % 2 === 1) !== across) return null;
+  const points = [from];
+  let { x, y } = from;
+  bends.forEach((at, k) => { if (k % 2 === 0) x = at; else y = at; points.push({ x, y }); });
+  points.push(across ? { x, y: to.y } : { x: to.x, y }, to);
+  const path = simplify(points);
+  return path.length > 1 && path.at(-1) === to && leaves(from, path[1]) && leaves(to, path.at(-2)) ? path : null;
+}
+
+// The bends of a path as drawn.
+function bendsOf(points) {
+  if (points.length === 2) return [(points[0].x + points[1].x) / 2];       // one straight piece
+  return points.slice(1, -2).map((p, k) => k % 2 === 0 ? p.x : p.y);
+}
+
+// The bends after the piece number `k` of a path is put at `at`: an x if it goes up or down, else a y.
+// The first and last pieces stay at their ports, so these get a new piece beside them.
+export function movePiece(points, k, at) {
+  const [from, to] = [points[0], points.at(-1)], bends = points.length === 2 ? [] : bendsOf(points);
+  const isFirst = k === 0, isLast = k === points.length - 2;
+  // Ports close to each other have less room between them.
+  const stub = isFirst && isLast ? Math.min(STUB, Math.abs(to.x - from.x) / 3) : STUB;
+  if (!isFirst && !isLast) return bends.with(k - 1, at);
+  const start = isFirst ? [from.x + stub * from.dx, at] : [];
+  const end = !isLast ? [] : to.dy !== 0 ? [at, to.y + stub * to.dy] : isFirst ? [to.x + stub * to.dx] : [at, to.x + stub * to.dx];
+  return [...start, ...bends, ...end];
+}
+
+export const goesAcross = ([a, b]) => a.y === b.y;
 
 // The first and last pieces start on the edge of their own block, which is not a crossing.
 function atItsPort(p, q, box, from, to) {

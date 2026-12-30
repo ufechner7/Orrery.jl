@@ -1,6 +1,6 @@
 # Run a model file many times with different values. The file itself is not changed.
 
-using SimulationLink
+using Embody
 
 file = joinpath(@__DIR__, "..", "motor_speed.toml")     # has the variables Kp and Ki
 

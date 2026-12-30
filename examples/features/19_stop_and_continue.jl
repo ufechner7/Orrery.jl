@@ -1,5 +1,5 @@
 # Stop a run, save where it was, and go on later as if it had never stopped.
-using SimulationLink
+using Embody
 
 model = Model("tank")
 add!(model, "inflow", Noise(0.2, 0.5; mean = 1.0))

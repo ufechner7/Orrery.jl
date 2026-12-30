@@ -1,8 +1,8 @@
 module SampledTests
 
-using SimulationLink, Test
-using SimulationLink: common_ticks, sample_ticks, step_times, compile, set_due!,
-                      update_states!, evaluate_outputs!
+using Embody, Test
+using Embody: common_ticks, sample_ticks, step_times, compile, set_due!,
+              update_states!, evaluate_outputs!
 
 function build(blocks, connections)
     model = Model("test")
