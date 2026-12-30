@@ -1,8 +1,8 @@
 module LinearTests
 
-using SimulationLink, Test
-using SimulationLink: feedthrough, initial_continuous, outports, inports, outputs!,
-                      derivatives!
+using Embody, Test
+using Embody: feedthrough, initial_continuous, outports, inports, outputs!,
+              derivatives!
 
 function response(block; stop = 5, options...)
     model = Model("test")

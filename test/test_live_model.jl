@@ -1,9 +1,9 @@
 module LiveModelTests
 
 # A model of the workspace in the editor, where changes go both ways, and what a model remembers of it.
-using SimulationLink, Test
+using Embody, Test
 import HTTP, JSON
-using SimulationLink: start_editor
+using Embody: start_editor
 
 function call(session, action, body = Dict())
     result = HTTP.post("http://127.0.0.1:$(HTTP.port(session.server))/api/$action",
@@ -19,7 +19,7 @@ changes(session, number) = call(session, "changes", Dict("drawing" => number))
 setting(doc, name) = only(block for block in doc["blocks"] if block["name"] == name)
 
 struct Odd <: AbstractBlock end
-SimulationLink.outports(::Odd) = (Port(:out),)
+Embody.outports(::Odd) = (Port(:out),)
 
 workspace = Module(:Workspace)
 Core.eval(workspace, :(Kp = 6))
@@ -46,6 +46,7 @@ try
         # Nothing was changed, so the blocks stay the very same.
         blocks = model.blocks
         doc["layout"] = Dict("g" => Dict("x" => 300, "y" => 40))
+        doc["connections"][1]["bends"] = [250, 60, 280]
         result = check(session, doc, number)
         @test result["drawing"] > number && !result["behind"] && model.blocks === blocks
         number = result["drawing"]
@@ -82,6 +83,8 @@ try
               length(doc["connections"]) == 3
         # Positions and expressions stay.
         @test doc["layout"]["g"] == Dict("x" => 300, "y" => 40)
+        @test [get(wire, "bends", nothing) for wire in doc["connections"]] ==
+              [[250, 60, 280], nothing, nothing]
         @test setting(doc, "g")["k"] == Dict("param" => "Kp")
 
         # A change from the page that had not seen this gets it first, and does not undo it.

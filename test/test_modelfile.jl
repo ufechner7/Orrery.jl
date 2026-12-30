@@ -1,8 +1,8 @@
 module ModelFileTests
 
-using SimulationLink, Test
-using SimulationLink: inports, LIBRARY, parse_document, format_document, build_model,
-                      document
+using Embody, Test
+using Embody: inports, LIBRARY, parse_document, format_document, build_model,
+              document
 
 function pid_like()
     model = Model("everything \"quoted\"")
@@ -103,7 +103,7 @@ end
 @testset "a saved model gives identical results" begin
     model = many_blocks!(pid_like())
     # An ArduPilot block waits for ArduPilot.
-    @test Set(typeof(b).name.wrapper for (level, _) in SimulationLink.all_levels(model)
+    @test Set(typeof(b).name.wrapper for (level, _) in Embody.all_levels(model)
     for b in level.blocks) == setdiff(Set(t.type for t in LIBRARY), [ArduPilot])
     path = joinpath(mktempdir(), "model.toml")
     save_model(path, model)
@@ -339,15 +339,15 @@ end
     path = joinpath(folder, "m.toml")
     write(path, "old")
     # Something that cannot be written, in place of a full disk.
-    @test_throws ErrorException SimulationLink.replace_file(path, Unwritable())
+    @test_throws ErrorException Embody.replace_file(path, Unwritable())
     @test read(path, String) == "old" && readdir(folder) == ["m.toml"]
-    SimulationLink.replace_file(path, "new")
+    Embody.replace_file(path, "new")
     @test read(path, String) == "new" && readdir(folder) == ["m.toml"]
     if !Sys.iswindows()
         link = joinpath(folder, "link.toml")
         symlink(path, link)
         chmod(path, 0o640)
-        SimulationLink.replace_file(link, "newer")
+        Embody.replace_file(link, "newer")
         @test islink(link) && read(path, String) == "newer" &&
               filemode(path) & 0o777 == 0o640
     end
@@ -365,7 +365,7 @@ struct Unregistered <: AbstractBlock end
 end
 
 @testset "the block reference is current" begin
-    docs = joinpath(pkgdir(SimulationLink), "docs")
+    docs = joinpath(pkgdir(Embody), "docs")
     include(joinpath(docs, "make_blocks.jl"))
     # Git may have changed the line endings.
     @test replace(read(joinpath(docs, "blocks.md"), String), "\r\n" => "\n") ==

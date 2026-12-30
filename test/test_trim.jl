@@ -1,6 +1,6 @@
 module TrimTests
 
-using SimulationLink, Test
+using Embody, Test
 
 function build(blocks, connections)
     model = Model("test")
@@ -68,7 +68,7 @@ end
     @test trim(model; guess = operating_point(model; time = 3))["x.out"] == 2
 
     # The motor demo: at 100 rad/s with a load of 0.2 Nm, the current is (0.2 + b w) / Kt.
-    demo = load_model(joinpath(pkgdir(SimulationLink), "examples", "digital_motor_control.toml"))
+    demo = load_model(joinpath(pkgdir(Embody), "examples", "digital_motor_control.toml"))
     point = trim(demo; time = 2)
     @test point["motor.speed"] ≈ 100 && point["motor.current"] ≈ 2.1 &&
           point["controller.voltage"] ≈ 12.1

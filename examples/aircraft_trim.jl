@@ -5,7 +5,7 @@
 # `open_editor("examples/aircraft_trim_harness.toml")`. The aircraft is a made-up light one, and only moves up,
 # down and forwards. Angles are in radians.
 
-using SimulationLink
+using Embody
 
 harness = joinpath(@__DIR__, "aircraft_trim_harness.toml")
 parameters = (mass = 1200,)                         # replaces the value in the file

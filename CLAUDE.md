@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-The repository is named Orrery.jl, but the Julia package in it is still **`SimulationLink`** (`src/SimulationLink.jl`): block-diagram modelling and simulation in the style of the Simulink® software, with a graphical editor, trimming, linearisation and C code generation.
+The repository is named Orrery.jl, but the Julia package in it is **`Embody`** (`src/Embody.jl`), called `SimulationLink` before upstream (`aryanptel/Embody.jl`) renamed it: block-diagram modelling and simulation in the style of the Simulink® software, with a graphical editor, trimming, linearisation, controller tuning and C code generation.
 
 ## Commands
 
@@ -11,7 +11,7 @@ julia --project=. -e "using Pkg; Pkg.instantiate()"                        # onc
 julia --project=. test/test_model.jl                                       # one test file, seconds
 julia --project=. -e 'using Pkg; Pkg.test(test_args = ["model", "order"])' # named test files, in the test sandbox
 julia --project=. -e "using Pkg; Pkg.test()"                               # all tests, slow
-julia --project=. -i -e "using SimulationLink; open_editor()"              # the editor
+julia --project=. -i -e "using Embody; open_editor()"                      # the editor
 julia --project=. docs/make_blocks.jl                                      # rewrite docs/blocks.md
 ```
 
@@ -25,9 +25,9 @@ julia --project=. docs/make_blocks.jl                                      # rew
 
 The design notes in `docs/design/` (001 engine, 002 editor, 003 C code, 004 state, real time and links) explain the reasons for the design. Read the relevant one before changing that part, and update it when the design changes. `docs/review_findings.md` lists the bugs found at commit `9488072`, all fixed since, and the weak spots of the architecture.
 
-All of `src/` is one flat module, and the order of the `include`s in `src/SimulationLink.jl` matters.
+All of `src/` is one flat module, and the order of the `include`s in `src/Embody.jl` matters.
 
-**Pipeline:** `Model` → `flatten` (removes subsystems and `Goto`/`From`, gives blocks path names such as `controller/gain`) → sort by feedthrough (`order.jl`) → `compile` (`CompiledModel`, one `BlockRunner` per block, with views into flat signal and state arrays) → run. `simulate.jl` prepares and records a run; the step loops are in `fixed_steps.jl` and `variable_steps.jl`. Trimming and linearising use the same `CompiledModel`, with `linear_form` applied to every block. `ccode.jl` reuses flattening and sorting but not the compiled model.
+**Pipeline:** `Model` → `flatten` (removes subsystems and `Goto`/`From`, gives blocks path names such as `controller/gain`) → sort by feedthrough (`order.jl`) → `compile` (`CompiledModel`, one `BlockRunner` per block, with views into flat signal and state arrays) → run. `simulate.jl` prepares and records a run; the step loops are in `fixed_steps.jl` and `variable_steps.jl`. Trimming and linearising use the same `CompiledModel`, with `linear_form` applied to every block. `tune.jl` searches for gains of a model file that meet goals; it needs NOMAD and RobustAndOptimalControl, which are weak dependencies reached through `ext/TuningExt.jl`. `ccode.jl` reuses flattening and sorting but not the compiled model.
 
 **Block contract** (`interface.jl`): a block is an immutable struct that extends only the functions it needs. Rules that are easy to break:
 
@@ -51,7 +51,7 @@ All of `src/` is one flat module, and the order of the `include`s in `src/Simula
 
 **Model files** are TOML (`modelfile.jl`). Loading one must never run code from it: block types and function names are looked up, and expressions go through our own evaluator (`expressions.jl`). Do not use `eval` there.
 
-**Editor:** `src/editor.jl` is a local HTTP server, and `editor/` is plain JavaScript with no build step (reload the window after a change) and no automated tests. All rules live in Julia: the page sends the whole model after every change and shows the ports and problems it gets back. In the page, every change to the model goes through `edit` or `commit` in `model.js`, which gives undo. Do not copy MathWorks' icons, artwork or documentation.
+**Editor:** `src/editor.jl` is a local HTTP server, and `editor/` is plain JavaScript with no build step (reload the window after a change). Its only automated tests are those of moving wires in `test/page`, which need Node and a browser and are not part of `Pkg.test`. All rules live in Julia: the page sends the whole model after every change and shows the ports and problems it gets back. In the page, every change to the model goes through `edit` or `commit` in `model.js`, which gives undo. Do not copy MathWorks' icons, artwork or documentation.
 
 `precompile.jl` runs the example models and creates every registered block while the package precompiles, so an error in one of those can make precompilation fail.
 

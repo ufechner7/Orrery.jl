@@ -1,6 +1,6 @@
 // The panel on the right: settings of the selected block, or of the model.
 import { byId, control, html } from "./dom.js";
-import { allBlocks, app, changeSettings, edit, enter, findBlock, fullName, isReference, isSubsystem, nameSignal, problemWithName, rename, signalName, typeOf, usedFromWorkspace, usesOfVariables } from "./model.js";
+import { allBlocks, app, changeSettings, edit, enter, findBlock, fullName, isReference, isSubsystem, nameSignal, problemWithName, rename, setBends, signalName, typeOf, usedFromWorkspace, usesOfVariables } from "./model.js";
 import { POINT_TYPES, pointChoice, setPoint } from "./points.js";
 import { formatValue, NAME, parseValue, placeholder } from "./values.js";
 
@@ -10,7 +10,7 @@ let openReference = () => {};       // set by main.js, because it starts another
 export const onOpenReference = action => { openReference = action; };
 
 const SHORTCUTS = [["Drag port to port", "Connect"], ["Double-click", "Parameters, scope or contents"], ["Wheel", "Zoom"],
-  ["Right-drag", "Move the view"], ["Double-click wire", "Name the signal"], ["Right-click wire", "Name, linear analysis point"], ["Shift+click", "Select several"], ["F", "Flip"], ["Ctrl+G", "Group into a subsystem"], ["Esc", "Leave a subsystem"], ["Delete", "Delete"],
+  ["Right-drag", "Move the view"], ["Drag wire", "Move that part of it"], ["Double-click wire", "Name the signal"], ["Right-click wire", "Name, linear analysis point"], ["Shift+click", "Select several"], ["F", "Flip"], ["Ctrl+G", "Group into a subsystem"], ["Esc", "Leave a subsystem"], ["Delete", "Delete"],
   ["Ctrl+C, V, D", "Copy, paste, duplicate"], ["Ctrl+Z, Y", "Undo, redo"], ["Ctrl+Enter", "Run"], ["Space", "Fit to window"]];
 
 export function drawInspector() {
@@ -94,7 +94,8 @@ function wirePanel() {
     html("div", { class: "field" }, html("label", { for: "field-point" }, "Linear analysis point"),
       pointChoice(wire.from, { id: "field-point", "data-key": "point" }),
       html("small", {}, "Where a linear model begins or ends. Used by linearise, here and in scripts.")),
-  ];
+    wire.bends && html("button", { onclick: () => edit(() => setBends(wire.to)), title: "Forget where this wire was dragged to" }, "Route automatically"),
+  ].filter(Boolean);
 }
 
 function pointsPanel() {

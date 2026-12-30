@@ -115,12 +115,11 @@ Several windows can show the same model.
 
 ## Known limits
 
-- Hand-placed wire bends are missing, and a subsystem cannot be ungrouped
-  except by undoing.
+- A subsystem cannot be ungrouped except by undoing.
 - A browser does not tell where a file it opened is. A model opened that way looks for the
   files it uses in Julia's current folder, and the panel on the right says so.
 - Opening and saving through file dialogs needs Edge or Chrome. Other browsers fall
   back to uploading and downloading.
-- The page has no automated tests yet; the server and file format do.
+- The automated tests of the page cover only moving wires so far (`test/page`); those of the server and the file format cover more.
 
 MATLAB and Simulink are registered trademarks of The MathWorks, Inc.

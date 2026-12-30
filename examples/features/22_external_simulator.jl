@@ -4,9 +4,9 @@
 # at each sample: it reads the state, the controller calculates the force, and the cart takes a step
 # with that force. A block for another simulator needs the same functions.
 
-using SimulationLink
+using Embody
 
-# ---- The simulator, which knows nothing about SimulationLink ----
+# ---- The simulator, which knows nothing about Embody ----
 
 mutable struct Cart
     position_m::Float64
@@ -26,19 +26,19 @@ struct CartBlock <: AbstractBlock
     period_s::Float64
 end
 
-SimulationLink.inports(::CartBlock) = (Port(:force),)
-SimulationLink.outports(::CartBlock) = (Port(:position), Port(:speed))
-SimulationLink.feedthrough(::CartBlock) = (false,)      # the force acts only from this sample on
-SimulationLink.sample_time(block::CartBlock) = Periodic(block.period_s)
-SimulationLink.initial_discrete(::CartBlock) = zeros(2) # a copy of the cart's state
-SimulationLink.outputs!(y, ::CartBlock, x, z, u, t) = (y[1][] = z[1]; y[2][] = z[2]; nothing)
+Embody.inports(::CartBlock) = (Port(:force),)
+Embody.outports(::CartBlock) = (Port(:position), Port(:speed))
+Embody.feedthrough(::CartBlock) = (false,)      # the force acts only from this sample on
+Embody.sample_time(block::CartBlock) = Periodic(block.period_s)
+Embody.initial_discrete(::CartBlock) = zeros(2) # a copy of the cart's state
+Embody.outputs!(y, ::CartBlock, x, z, u, t) = (y[1][] = z[1]; y[2][] = z[2]; nothing)
 
-SimulationLink.open_link(::CartBlock, live) = Cart(0, 0)        # each run starts with a new cart
-function SimulationLink.receive!(z, ::CartBlock, cart, t)       # first, at each sample
+Embody.open_link(::CartBlock, live) = Cart(0, 0)        # each run starts with a new cart
+function Embody.receive!(z, ::CartBlock, cart, t)       # first, at each sample
     z[1], z[2] = cart.position_m, cart.speed_mps
     return nothing
 end
-function SimulationLink.send!(block::CartBlock, cart, u, t)     # last, when the force is known
+function Embody.send!(block::CartBlock, cart, u, t)     # last, when the force is known
     advance!(cart, u[1][], block.period_s)
 end
 

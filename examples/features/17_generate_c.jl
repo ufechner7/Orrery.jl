@@ -1,6 +1,6 @@
 # Write a controller as C code, for a flight computer or another small processor.
 
-using SimulationLink
+using Embody
 
 model = load_model(joinpath(@__DIR__, "..", "digital_motor_control.toml"))
 folder = mktempdir()                                    # use a folder of your own project here

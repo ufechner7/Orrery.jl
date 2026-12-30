@@ -15,6 +15,9 @@ docs/build/
 *.jl.*.cov
 *.jl.mem
 
+# For the tests of the editor's page
+node_modules/
+
 # Editors and operating systems
 .vscode/
 .idea/

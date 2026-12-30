@@ -1,6 +1,6 @@
 module SubsystemTests
 
-using SimulationLink, Test
+using Embody, Test
 
 function connect_all!(model, connections...)
     foreach(connection -> connect!(model, connection), connections)

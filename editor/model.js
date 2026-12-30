@@ -175,6 +175,7 @@ function tidyDocument(doc) {
   doc.blocks = doc.blocks.filter(b => typeof b?.name === "string" && typeof b.type === "string"
     && !names.has(b.name) && names.add(b.name));
   doc.connections = doc.connections.filter(c => typeof c?.from === "string" && typeof c.to === "string");
+  for (const c of doc.connections) if (!Array.isArray(c.bends) || !c.bends.every(Number.isFinite)) delete c.bends;
   const lost = before - count();
   arrange(doc);
   return doc.blocks.filter(isSubsystem).reduce((total, b) => total + tidyDocument(b), lost);
@@ -300,7 +301,23 @@ export function addBlock(type, x, y) {
 // An input has one source, so a new wire replaces the old one.
 // The name of a signal is kept on every wire that carries it.
 export const signalName = (from, doc = app.doc) => doc.connections.find(c => c.from === from && c.name)?.name ?? "";
-const wireOf = (from, to, name) => ({ from, to, ...(name ? { name } : {}) });
+const wireOf = (from, to, name, bends) => ({ from, to, ...(name ? { name } : {}), ...(bends ? { bends } : {}) });
+
+// A wire placed by hand has `bends`, explained in routing.js. Others find their own way.
+export const wireTo = to => app.doc.connections.find(c => c.to === to);
+export function setBends(to, bends) {
+  if (bends) wireTo(to).bends = bends; else delete wireTo(to).bends;
+}
+export const shiftBends = (bends, dx, dy) => bends.map((at, k) => at + (k % 2 === 0 ? dx : dy));
+// The wires placed by hand that begin and end at some of these blocks, and so move along with them.
+export const wiresWithin = names => app.doc.connections.filter(c => c.bends && names.has(split(c.from)[0]) && names.has(split(c.to)[0]))
+  .map(({ to, bends }) => ({ to, bends }));
+export function moveSelection(dx, dy) {
+  edit(() => {
+    for (const name of app.selection) { place(name).x += dx; place(name).y += dy; }
+    for (const { to, bends } of wiresWithin(app.selection)) setBends(to, shiftBends(bends, dx, dy));
+  });
+}
 
 // What is wrong with a name for the signal from an output, or "".
 export function problemWithName(from, name) {
@@ -475,6 +492,7 @@ export function paste() {
   app.selection = new Set(Object.values(names));
   app.wire = null;
   for (const at of Object.values(clipboard.layout)) { at.x += 30; at.y += 30; }
+  for (const c of clipboard.connections) if (c.bends) c.bends = shiftBends(c.bends, 30, 30);
   const copy = structuredClone(clipboard);
   edit(doc => {
     for (const b of copy.blocks) {
@@ -483,7 +501,7 @@ export function paste() {
     }
     // A name stays with the original if that is in this diagram.
     const used = new Set(doc.connections.map(c => c.name));
-    for (const c of copy.connections) doc.connections.push(wireOf(move(c.from), move(c.to), used.has(c.name) ? "" : c.name));
+    for (const c of copy.connections) doc.connections.push(wireOf(move(c.from), move(c.to), used.has(c.name) ? "" : c.name, c.bends));
   });
 }
 

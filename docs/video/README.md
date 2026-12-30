@@ -36,7 +36,7 @@ In Windows 11, **Windows key + Shift + R** records a part of the screen: choose 
 | 8–18 s | Draw four wires: `north`, `east` and `altitude` from the aircraft, and `attitude` from the black bar `angles` | Connect it |
 | 18–22 s | Press **Run**. FlightGear appears on the right. Press Space to fit the model again | Trim, and run in real time |
 | 22–40 s | Fly: hold Right for about a second, wait, hold Left for longer, then Down for a moment to climb | Fly it with the keyboard |
-| 40–45 s | Let go of the keys, with the live plot and the aircraft both in view | SimulationLink: open source, in Julia |
+| 40–45 s | Let go of the keys, with the live plot and the aircraft both in view | Embody: open source, in Julia |
 
 Tips:
 

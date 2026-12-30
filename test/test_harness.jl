@@ -1,6 +1,6 @@
 module HarnessTests
 
-using SimulationLink, Test
+using Embody, Test
 using LinearAlgebra: eigvals
 
 function build(blocks, connections)
@@ -13,7 +13,7 @@ near(a, b; atol = 1e-8) = size(a) == size(b) && isapprox(a, b; atol)
 
 include("quietly.jl")
 
-const HARNESS = joinpath(pkgdir(SimulationLink), "examples", "aircraft_trim_harness.toml")
+const HARNESS = joinpath(pkgdir(Embody), "examples", "aircraft_trim_harness.toml")
 
 # The aircraft written out by hand: states [path, speed, pitch rate, pitch, altitude].
 function flight(x, u; m = 1100, Cma = -0.9)
@@ -347,7 +347,7 @@ end
 
 @testset "the example script" begin
     script = Module(:Script)
-    quietly(() -> Base.include(script, joinpath(pkgdir(SimulationLink), "examples", "aircraft_trim.jl")))
+    quietly(() -> Base.include(script, joinpath(pkgdir(Embody), "examples", "aircraft_trim.jl")))
     result, point, system = (Base.invokelatest(getglobal, script, name)
     for name in (:out, :trimPoint, :system))
     @test point.converged && length(system.states) == 4 &&

@@ -1,10 +1,10 @@
 module ExampleTests
 
 # Every script in examples/features runs, gives the right answer, and can show its plot.
-using SimulationLink, Test
+using Embody, Test
 include("quietly.jl")
 
-const FOLDER = joinpath(pkgdir(SimulationLink), "examples", "features")
+const FOLDER = joinpath(pkgdir(Embody), "examples", "features")
 const SCRIPTS = filter(endswith(".jl"), readdir(FOLDER))
 
 const CHECKS = Dict(
@@ -76,7 +76,8 @@ const CHECKS = Dict(
     "21_real_time.jl" => example -> isapprox(example.out["level"][end], 1; atol = 0.1),
     "22_external_simulator.jl" =>
         example -> isapprox(example.out["x"][end], example.cart.position_m; atol = 1e-12) &&
-                   isapprox(example.cart.position_m, 1; atol = 0.15))
+                   isapprox(example.cart.position_m, 1; atol = 0.15),
+    "23_tune.jl" => example -> example.result.met && length(example.study) == 2)
 
 # The speed at which the drag equals the weight.
 fall_by_hand(altitude) = sqrt(2 * 80 * 9.80 / (1.225 * exp(-altitude / 9500) * 0.7))
@@ -95,7 +96,7 @@ end
 
 has_compiler() =
     try
-        SimulationLink.find_c_compiler()
+        Embody.find_c_compiler()
         true
     catch err
         err isa ArgumentError || rethrow()

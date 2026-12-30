@@ -1,9 +1,9 @@
 // The diagram: drawing it, and everything done to it with the mouse.
 import { byId, svg, toast } from "./dom.js";
-import { addBlock, app, commit, connect, connectToScope, findBlock, place, portsOf, problemsHere, signalName, snapshot, split } from "./model.js";
+import { addBlock, app, commit, connect, connectToScope, findBlock, place, portsOf, problemsHere, setBends, shiftBends, signalName, snapshot, split, wiresWithin, wireTo } from "./model.js";
 import { allPorts, boxOf, drawBlock, GRID, portPosition } from "./shapes.js";
 import { openNameBox, openPointMenu, pointMark, pointOn } from "./points.js";
-import { branchPoints, route, segments } from "./routing.js";
+import { branchPoints, goesAcross, movePiece, pathThrough, route, segments } from "./routing.js";
 
 const canvas = byId("canvas");
 const view = { x: 0, y: 0, scale: 1 };
@@ -22,19 +22,26 @@ const toModel = event => {
 // ---- Drawing ----
 
 function routeWires() {
-  const boxes = app.doc.blocks.map(boxOf), bySource = new Map(), drawn = [];
-  wires = app.doc.connections.flatMap(({ from, to }, index) => {
+  const boxes = app.doc.blocks.map(boxOf), bySource = new Map();
+  wires = app.doc.connections.flatMap(({ from, to, bends }, index) => {
     const [source, output] = split(from), [target, input] = split(to);
     const a = findBlock(source), b = findBlock(target);
     if (!a || !b) return [];
-    // Wires from the same output may share a path; others should not.
-    const others = drawn.filter(d => d.from !== from).flatMap(d => segments(d.points));
-    const wire = { from, to, index, points: route(portPosition(a, output, true), portPosition(b, input, false), boxes, others),
-      size: portsOf(a).outputs.find(p => p.name === output)?.size ?? [] };
-    drawn.push(wire);
-    bySource.set(from, [...(bySource.get(from) ?? []), wire]);
-    return [wire];
+    const start = portPosition(a, output, true), end = portPosition(b, input, false);
+    return [{ from, to, index, start, end, points: bends ? pathThrough(start, end, bends) : null,
+      size: portsOf(a).outputs.find(p => p.name === output)?.size ?? [] }];
   });
+  // The paths placed by hand are known already, and the other wires keep clear of them.
+  const drawn = wires.filter(w => w.points);
+  for (const wire of wires) {
+    if (!wire.points) {
+      // Wires from the same output may share a path; others should not.
+      const others = drawn.filter(d => d.from !== wire.from).flatMap(d => segments(d.points));
+      wire.points = route(wire.start, wire.end, boxes, others);
+      drawn.push(wire);
+    }
+    bySource.set(wire.from, [...(bySource.get(wire.from) ?? []), wire]);
+  }
   return bySource;
 }
 
@@ -110,9 +117,29 @@ function under(point) {
   return { port, block, wire: port || block ? null : findWireAt(point) };
 }
 
-const findWireAt = point => wires.findLast(w => segments(w.points).some(([a, b]) =>
-  point.x > Math.min(a.x, b.x) - near(6) && point.x < Math.max(a.x, b.x) + near(6)
-  && point.y > Math.min(a.y, b.y) - near(6) && point.y < Math.max(a.y, b.y) + near(6)));
+const isOn = (point, [a, b]) => point.x > Math.min(a.x, b.x) - near(6) && point.x < Math.max(a.x, b.x) + near(6)
+  && point.y > Math.min(a.y, b.y) - near(6) && point.y < Math.max(a.y, b.y) + near(6);
+const findWireAt = point => wires.findLast(w => segments(w.points).some(piece => isOn(point, piece)));
+
+// The nearest piece of a wire. At a corner, where two are equally near, the longer one.
+function pieceAt(wire, point) {
+  const pieces = segments(wire.points);
+  const away = ([a, b]) => Math.hypot(Math.max(Math.min(a.x, b.x) - point.x, 0, point.x - Math.max(a.x, b.x)), Math.max(Math.min(a.y, b.y) - point.y, 0, point.y - Math.max(a.y, b.y)));
+  const length = ([a, b]) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  return pieces.map((piece, k) => ({ piece, k })).sort((p, q) => away(p.piece) - away(q.piece) || length(q.piece) - length(p.piece))[0];
+}
+
+// What dragging a piece of a wire moves: that piece, and those of other branches that lie on it.
+function piecesToMove(wire, point) {
+  const { piece, k } = pieceAt(wire, point), across = goesAcross(piece);
+  const [line, along] = across ? ["y", "x"] : ["x", "y"];
+  const low = Math.min(piece[0][along], piece[1][along]), high = Math.max(piece[0][along], piece[1][along]);
+  const liesOn = ([a, b]) => a[line] === piece[0][line] && b[line] === piece[0][line] && Math.max(a[along], b[along]) > low && Math.min(a[along], b[along]) < high;
+  const branches = wires.filter(w => w !== wire && w.from === wire.from)
+    .map(w => ({ wire: w, k: segments(w.points).findIndex(liesOn) })).filter(w => w.k >= 0);
+  return { line, at: piece[0][line], pieces: [{ wire, k }, ...branches]
+    .map(({ wire: { to, points }, k }) => ({ to, points, k, bends: wireTo(to).bends })) };
+}
 
 // Where a wire being drawn would end: a port, a block with a free input, or,
 // when drawn backwards from an input, an existing wire to branch from.
@@ -155,7 +182,7 @@ canvas.addEventListener("pointerdown", event => {
       app.selection = new Set([block.name]);
     }
     app.wire = null;
-    gesture = { kind: "move", start: point, before: snapshot(),
+    gesture = { kind: "move", start: point, before: snapshot(), wires: wiresWithin(app.selection),
       blocks: [...app.selection].map(name => ({ name, x: place(name).x, y: place(name).y })), clicked: block.name };
     app.onChange();
   } else if (wire) {
@@ -167,7 +194,7 @@ canvas.addEventListener("pointerdown", event => {
     if (twice) {
       event.preventDefault();             // or the canvas takes the focus from the box
       openNameBox(wire.from, event.clientX, event.clientY);
-    }
+    } else gesture = { kind: "bend", start: point, before: snapshot(), ...piecesToMove(wire, point) };
   } else {
     gesture = { kind: "marquee", start: point, point, kept: event.shiftKey ? new Set(app.selection) : new Set() };
     app.selection = new Set(gesture.kept);
@@ -180,7 +207,7 @@ canvas.addEventListener("pointermove", event => {
   const point = toModel(event);
   if (!gesture) {
     const { port, block, wire } = under(point);
-    canvas.style.cursor = port ? "crosshair" : block ? "move" : wire ? "pointer" : "default";
+    canvas.style.cursor = port ? "crosshair" : block ? "move" : !wire ? "default" : goesAcross(pieceAt(wire, point).piece) ? "ns-resize" : "ew-resize";
     return;
   }
   if (gesture.kind === "pan") {
@@ -189,7 +216,19 @@ canvas.addEventListener("pointermove", event => {
   } else if (gesture.kind === "move") {
     const dx = snap(point.x - gesture.start.x), dy = snap(point.y - gesture.start.y);
     for (const b of gesture.blocks) Object.assign(place(b.name), { x: b.x + dx, y: b.y + dy });
+    for (const { to, bends } of gesture.wires) setBends(to, shiftBends(bends, dx, dy));
     gesture.moved ||= dx !== 0 || dy !== 0;
+  } else if (gesture.kind === "bend") {
+    const { line, at, start, pieces } = gesture;
+    // A click with a little movement only selects the wire.
+    if (!gesture.moved && Math.abs(point[line] - start[line]) < near(4)) return;
+    gesture.moved = true;
+    const now = Math.round((at + point[line] - start[line]) / 5) * 5;       // ports can lie at 5
+    for (const { to, points, k, bends: before } of pieces) {
+      const bends = movePiece(points, k, now), path = pathThrough(points[0], points.at(-1), bends);
+      if (String(path?.map(p => [p.x, p.y])) === String(points.map(p => [p.x, p.y]))) setBends(to, before);     // back where it was
+      else if (path) setBends(to, bends);          // otherwise it would run back into its port
+    }
   } else if (gesture.kind === "wire") {
     gesture.point = point;
     gesture.target = findTarget(gesture.port, point);
@@ -217,6 +256,9 @@ canvas.addEventListener("pointerup", event => {
       openPointMenu(done.wire.from, event.clientX, event.clientY);
       return;
     }
+  } else if (done.kind === "bend") {
+    if (done.moved) { lastClick = {}; commit(done.before); }
+    return;
   } else if (done.kind === "move" && done.moved) {
     commit(done.before);
   } else if (done.kind === "move" && !(event.shiftKey || event.ctrlKey || event.metaKey)) {
@@ -250,7 +292,11 @@ export const busyWithMouse = () => gesture !== null;
 // Returns whether there was one.
 export function cancelGesture() {
   const was = gesture !== null;
-  if (gesture?.kind === "move") for (const b of gesture.blocks) Object.assign(place(b.name), { x: b.x, y: b.y });
+  if (gesture?.kind === "move") {
+    for (const b of gesture.blocks) Object.assign(place(b.name), { x: b.x, y: b.y });
+    for (const { to, bends } of gesture.wires) setBends(to, bends);
+  }
+  if (gesture?.kind === "bend") for (const { to, bends } of gesture.pieces) setBends(to, bends);
   gesture = null;
   draw();
   return was;

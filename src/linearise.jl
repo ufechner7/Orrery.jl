@@ -309,7 +309,8 @@ function motion_between_samples(setup::LinearSetup, held, period_s, conditions)
     return whole[xPart, xPart], whole[xPart, heldPart], whole[xPart, uPart]
 end
 
-function linear_model(model::Model, points, at::Union{Nothing, Real, OperatingPoint})
+# Bring a model to an operating point, ready to be made linear between the points.
+function LinearSetup(model::Model, points, at::Union{Nothing, Real, OperatingPoint})
     compiled = compile(model; form = linear_form)
     length(compiled.multiples) <= 1 ||
         throw(ArgumentError("the model has sampled blocks with different periods, " *
@@ -319,8 +320,12 @@ function linear_model(model::Model, points, at::Union{Nothing, Real, OperatingPo
     point === nothing || restore_point!(compiled, point, time; saved = true)
     set_due!(compiled, 0)
     evaluate_outputs!(compiled, copy(compiled.x), time)
+    return LinearSetup(model, compiled, points, time)
+end
 
-    setup = LinearSetup(model, compiled, points, time)
+function linear_model(model::Model, points, at::Union{Nothing, Real, OperatingPoint})
+    setup = LinearSetup(model, points, at)
+    compiled = setup.compiled
     A, B, C, D, period_s, switching = linear_matrices(setup)
     states = [continuous_names(compiled); sampled_names(compiled)]
     inputs = signal_names(setup.inputs, setup.inputSlots)

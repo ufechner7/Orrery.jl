@@ -11,11 +11,11 @@
 #   --no-download    FlightGear uses only the scenery that this computer has already
 # If FlightGear is not found, give its program in the environment variable FGFS.
 
-using SimulationLink
+using Embody
 import TOML
 
-const EXAMPLES = joinpath(pkgdir(SimulationLink), "examples")
-const EDITOR_TITLE = "Fly the aircraft – SimulationLink"
+const EXAMPLES = joinpath(pkgdir(Embody), "examples")
+const EDITOR_TITLE = "Fly the aircraft – Embody"
 
 # ---- The model ----
 

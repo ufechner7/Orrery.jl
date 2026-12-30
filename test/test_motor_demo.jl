@@ -1,11 +1,11 @@
 module MotorDemoTests
 
-using SimulationLink, Test
+using Embody, Test
 using LinearAlgebra: exp
 
-const FILE = joinpath(pkgdir(SimulationLink), "examples", "digital_motor_control.toml")
+const FILE = joinpath(pkgdir(Embody), "examples", "digital_motor_control.toml")
 
-# The same system without SimulationLink. Between samples the motor is linear with constant
+# The same system without Embody. Between samples the motor is linear with constant
 # inputs, so a matrix exponential gives its exact motion.
 function reference(; Kp, Ki, T, samples)
     L, R, J, b, Kt = 0.005, 1.0, 0.001, 0.0001, 0.1
@@ -53,7 +53,7 @@ end
 
 @testset "the file is as the editor would save it" begin
     text = replace(read(FILE, String), "\r\n" => "\n")
-    @test SimulationLink.format_document(SimulationLink.parse_document(text)) == text
+    @test Embody.format_document(Embody.parse_document(text)) == text
 end
 
 end

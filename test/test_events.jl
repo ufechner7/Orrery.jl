@@ -1,7 +1,7 @@
 module EventTests
 
-using SimulationLink, Test
-using SimulationLink: inports
+using Embody, Test
+using Embody: inports
 
 function build(blocks, connections)
     model = Model("test")
@@ -207,7 +207,7 @@ end
         ["s" => Sine(amplitude = 2, frequency = 3), "r" => RateLimiter(-1, 2)], ["s.out" => "r.in"])
     result = simulate(model; stop = 10)
     expected = [limited[round(Int, t / step) + 1] for t in result.time]
-    @test result["r.out"] ≈ expected atol = 1e-3 norm = x -> maximum(abs, x)
+    @test result["r.out"] ≈ expected atol=1e-3 norm=x->maximum(abs, x)
 end
 
 @testset "derivative and filters" begin

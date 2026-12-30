@@ -2,7 +2,7 @@
 #
 # Lift of a wing: 0.5 rho V^2 S CL, with CL from a table of the angle of attack.
 
-using SimulationLink
+using Embody
 
 # Any Julia code can be used, but it cannot be written as C. A Formula or a table can.
 air_density(altitude_m) = 1.225 * (1 - 2.25577e-5 * altitude_m)^4.2559

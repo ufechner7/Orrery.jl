@@ -1,8 +1,8 @@
 module PostprocessTests
 
-using SimulationLink, Test
+using Embody, Test
 import RecipesBase
-using SimulationLink: inports
+using Embody: inports
 
 @testset "scopes with several inputs" begin
     @test [port.name for port in inports(Scope())] == [:in]
@@ -30,8 +30,8 @@ end
 # A result with chosen points: `a` is a scalar and `v` a 2-vector.
 function made(time, a, v = [a'; 2a'])
     SimulationResult(Float64.(time), Float64.([a'; v]),
-        Dict("a.out" => SimulationLink.SignalSlot(1:1, ()), "v.out" =>
-            SimulationLink.SignalSlot(2:3, (2,))))
+        Dict("a.out" => Embody.SignalSlot(1:1, ()), "v.out" =>
+            Embody.SignalSlot(2:3, (2,))))
 end
 
 @testset "values between points" begin
@@ -129,7 +129,7 @@ end
     end
     @test size(spectrum(result, "v"; from = 1, to = 3).amplitude, 2) == 2
     x = ComplexF64.(randn(8))
-    @test SimulationLink.fourier(x) ≈
+    @test Embody.fourier(x) ≈
           [sum(x[n + 1] * cispi(-2k * n / 8) for n in 0:7) for k in 0:7]
     @test_throws "`window`" spectrum(result, "a"; window = "box")
     @test_throws "not before" spectrum(result, "a"; from = 1, to = 1)
@@ -171,16 +171,16 @@ end
     @test readline(path) == "time,pitch rate"
     @test linearise(model, "o", "pitch rate").B ≈ linearise(model, "s.y", "x.out").B
 
-    scopes = SimulationLink.describe_scopes(model)
+    scopes = Embody.describe_scopes(model)
     @test [s.label for s in scopes[1].signals] == ["pitch rate", "o"]
 
     # In a file, and copied with the model.
     path = joinpath(mktempdir(), "m.toml")
     save_model(path, model)
     again = load_model(path)
-    @test SimulationLink.named_signals(again) == SimulationLink.named_signals(model) ==
+    @test Embody.named_signals(again) == Embody.named_signals(model) ==
           Dict("pitch rate" => "x.out", "o" => "s.y", "s/force" => "s/k.out")
-    @test SimulationLink.named_signals(copy(model)) == SimulationLink.named_signals(model)
+    @test Embody.named_signals(copy(model)) == Embody.named_signals(model)
 
     @test_throws "already the name" name_signal!(model, "c.out", "o")
     @test_throws "cannot contain" name_signal!(model, "c.out", "a.b")
