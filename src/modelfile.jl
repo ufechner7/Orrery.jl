@@ -98,9 +98,9 @@ function parse_document(text::AbstractString)
         "this is not a valid model file: $(sprint(showerror, doc))"))
     version = get(doc, "format_version", nothing)
     version isa Integer ||
-        throw(ArgumentError("this is not a SimulationLink model: it has no `format_version`"))
+        throw(ArgumentError("this is not an Embody model: it has no `format_version`"))
     version <= FORMAT_VERSION || throw(ArgumentError(
-        "this model uses file format $version, but this version of SimulationLink only reads up to " *
+        "this model uses file format $version, but this version of Embody only reads up to " *
         "$FORMAT_VERSION; a newer version is needed"))
     return doc
 end
@@ -502,7 +502,8 @@ function print_level(io, doc, path)
         inside && print_level(io, entry, "$(path)blocks.")
     end
     for entry in get(doc, "connections", [])
-        print_table(io, "[[$(path)connections]]", entry; order = ["from", "to", "name"])
+        print_table(io, "[[$(path)connections]]", entry; order = [
+            "from", "to", "name", "bends"])
     end
     layout = get(doc, "layout", Dict{String, Any}())
     for name in (get(block, "name", "") for block in blocks)

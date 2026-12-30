@@ -6,7 +6,7 @@
 #
 # They start at different points. The coupling k is off at first, and is switched on at 20 s.
 
-using SimulationLink
+using Embody
 
 # Adds the three equations of one oscillator.
 function add_lorenz!(model, name, start; sigma = 10, rho = 28, beta = 8 / 3)
@@ -21,7 +21,8 @@ end
 
 # Connects its equations, and couples it to the x of the other oscillator.
 function connect_lorenz!(model, name, other)
-    for (rate, states) in (("x_rate", ("x", "y")), ("y_rate", ("x", "y", "z")), ("z_rate", ("x", "y", "z")))
+    for (rate, states) in (("x_rate", ("x", "y")), ("y_rate", ("x", "y", "z")), (
+        "z_rate", ("x", "y", "z")))
         for state in states
             connect!(model, "$state$name.out" => "$(rate)_$name.$state")
         end
@@ -39,8 +40,10 @@ function two_lorenz(strength; switchOn_s = 20)
     connect_lorenz!(model, "b", "a")
 
     # The distance between the two oscillators. It is 0 when they are synchronised.
-    add!(model, "distance", Formula("sqrt((xa - xb)^2 + (ya - yb)^2 + (za - zb)^2)";
-        inputs = "xa, xb, ya, yb, za, zb"))
+    add!(model,
+        "distance",
+        Formula("sqrt((xa - xb)^2 + (ya - yb)^2 + (za - zb)^2)";
+            inputs = "xa, xb, ya, yb, za, zb"))
     for signal in ("xa", "xb", "ya", "yb", "za", "zb")
         connect!(model, "$signal.out" => "distance.$signal")
     end

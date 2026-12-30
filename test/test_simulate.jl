@@ -1,7 +1,7 @@
 module SimulateTests
 
-using SimulationLink, Test
-using SimulationLink: compile, evaluate_derivatives!
+using Embody, Test
+using Embody: compile, evaluate_derivatives!
 
 function build(blocks, connections)
     model = Model("test")
@@ -22,18 +22,18 @@ end
 
 # Two inputs added together.
 struct Add <: AbstractBlock end
-SimulationLink.inports(::Add) = (Port(:a), Port(:b))
-SimulationLink.outports(::Add) = (Port(:out),)
-SimulationLink.outputs!(y, ::Add, x, z, u, t) = (y[1][] = u[1][] + u[2][]; nothing)
+Embody.inports(::Add) = (Port(:a), Port(:b))
+Embody.outports(::Add) = (Port(:out),)
+Embody.outputs!(y, ::Add, x, z, u, t) = (y[1][] = u[1][] + u[2][]; nothing)
 
 struct Square <: AbstractBlock end
-SimulationLink.inports(::Square) = (Port(:in),)
-SimulationLink.outports(::Square) = (Port(:out),)
-SimulationLink.outputs!(y, ::Square, x, z, u, t) = (y[1][] = u[1][]^2; nothing)
+Embody.inports(::Square) = (Port(:in),)
+Embody.outports(::Square) = (Port(:out),)
+Embody.outputs!(y, ::Square, x, z, u, t) = (y[1][] = u[1][]^2; nothing)
 
 struct Clock <: AbstractBlock end
-SimulationLink.outports(::Clock) = (Port(:out),)
-SimulationLink.outputs!(y, ::Clock, x, z, u, t) = (y[1][] = t; nothing)
+Embody.outports(::Clock) = (Port(:out),)
+Embody.outputs!(y, ::Clock, x, z, u, t) = (y[1][] = t; nothing)
 
 @testset "Step and Scope" begin
     @test check_block(Step())

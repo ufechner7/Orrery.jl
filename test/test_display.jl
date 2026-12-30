@@ -1,8 +1,8 @@
 module DisplayTests
 
 # How results look at the prompt.
-using SimulationLink, Test
-using SimulationLink: neat, table_lines, matrix_lines, Measurements
+using Embody, Test
+using Embody: neat, table_lines, matrix_lines, Measurements
 
 function shown(x; options...)
     sprint(show, MIME("text/plain"), x; context = IOContext(stdout, :color => false, options...))
@@ -51,9 +51,9 @@ connect!(model, "motor.out" => "y.in")
     @test shown(Model("empty")) == "Model \"empty\": 0 blocks, 0 connections\n"
     @test occursin("Gain: multiplies", shown(Gain(2))) &&
           occursin(r"  k +2\n", shown(Gain(2)))
-    @test occursin("running when: enabled", shown(SimulationLink.Subsystem(loose; runs = "enabled")))
+    @test occursin("running when: enabled", shown(Embody.Subsystem(loose; runs = "enabled")))
     # Every block of the library.
-    @test all(SimulationLink.LIBRARY) do type
+    @test all(Embody.LIBRARY) do type
         !isempty(shown(type.build((setting.default for setting in type.settings)...)))
     end
 end

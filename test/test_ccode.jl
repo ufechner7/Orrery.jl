@@ -1,7 +1,7 @@
 module CCodeTests
 
-using SimulationLink, Test
-using SimulationLink: c_code, c_length, inports, outports
+using Embody, Test
+using Embody: c_code, c_length, inports, outports
 using Random: Xoshiro
 
 const T = 0.02
@@ -42,7 +42,7 @@ end
 const FLAGS = "-std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off"
 
 function field(prefix, v, k)
-    prefix * SimulationLink.at(SimulationLink.CSignal(split(v.name, "->")[2], v.size), k)
+    prefix * Embody.at(Embody.CSignal(split(v.name, "->")[2], v.size), k)
 end
 
 # A C function that reads inputs and writes outputs, `steps` times.
@@ -172,11 +172,11 @@ function static_blocks()
         for operator in ["and", "or", "not", "xor", "nand", "nor"])..., "logic1" =>
             Logic("and"; inputs = 1),
         ("trig_$action" => Trigonometry(action)
-        for action in keys(SimulationLink.TRIGONOMETRY))..., ("math_$action" =>
-                                                                  MathFunction(
-                                                                      action;
-                                                                      size = V)
-        for action in keys(SimulationLink.MATH_FUNCTIONS))...]
+        for action in keys(Embody.TRIGONOMETRY))..., ("math_$action" =>
+                                                          MathFunction(
+                                                              action;
+                                                              size = V)
+        for action in keys(Embody.MATH_FUNCTIONS))...]
 end
 
 limits = (lower = -1.5, upper = 0.7)
@@ -184,7 +184,7 @@ function sampled_blocks()
     ["hold" => ZeroOrderHold(T; size = M),
         "delay" => UnitDelay(T; x0 = [1, 2, 3]), "delay1" => UnitDelay(T; x0 = 4),
         ("sum_$(method)_$reset$j" => DiscreteIntegrator(T; x0, method, reset, line...)
-        for method in SimulationLink.METHODS for reset in SimulationLink.RESETS
+        for method in Embody.METHODS for reset in Embody.RESETS
         for (j, (x0, line)) in enumerate(((0.5, ()), ([0.1, 0.2, 0.3], limits))))...,
         "tf" => DiscreteTransferFunction([0.1, 0.2, -0.3], [2, -1.2, 0.5], T), "tf_lag" =>
             DiscreteTransferFunction([1], [1, -0.9], T),
@@ -364,7 +364,7 @@ function random_part(rng, depth; triggered = false)
                 choice == 6 ? DiscreteTransferFunction([1, 0.2], [1, -0.4], period()) :
                 choice == 7 ? LowPassFilter(3, period()) :
                 choice == 8 ?
-                DiscreteIntegrator(period(); lower = -2, upper = 2, reset = rand(rng, SimulationLink.RESETS)) :
+                DiscreteIntegrator(period(); lower = -2, upper = 2, reset = rand(rng, Embody.RESETS)) :
                 choice == 9 ? PID(1, 2, 0.1; period = period(), lower = -1, upper = 1) :
                 ZeroOrderHold(period()))
         end
@@ -380,7 +380,7 @@ function random_part(rng, depth; triggered = false)
 end
 
 function motor()
-    load_model(joinpath(pkgdir(SimulationLink), "examples", "digital_motor_control.toml"))
+    load_model(joinpath(pkgdir(Embody), "examples", "digital_motor_control.toml"))
 end
 
 @testset "the C gives the results of the simulation" begin
@@ -399,7 +399,7 @@ end
     inputs[1][6, :] .= 1
     inputs[1][7, :] .= -1
     inputs[1][8, :] .= 2.5
-    models[4] = load_model(joinpath(pkgdir(SimulationLink), "examples", "digital_motor_control.toml"); Ts = T).blocks[3].model
+    models[4] = load_model(joinpath(pkgdir(Embody), "examples", "digital_motor_control.toml"); Ts = T).blocks[3].model
     codes = [c_code(model; name)
              for (model, name) in zip(models,
         ["static"; "sampled"; "while"; "motor"; "rates"; "no_common"; "formulas";
@@ -408,8 +408,8 @@ end
     @test Set(nameof(typeof(block)) for model in models[[1, 2, 7]]
     for block in model.blocks) ⊇ setdiff(
         Set(nameof(t.type)
-        for t in SimulationLink.LIBRARY
-        if SimulationLink.c_obstacle(t.build((setting.default
+        for t in Embody.LIBRARY
+        if Embody.c_obstacle(t.build((setting.default
         for setting in t.settings)...)) ===
            nothing),
         [:BusSelector])
@@ -444,9 +444,9 @@ end
         @test occursin("s->integral = 0.0;", source) && isascii(source)
         @test generate_c(motor(), "controller"; folder) == paths        # its own files are replaced
         write(paths[2], "// mine")
-        write(paths[1], "$(SimulationLink.C_MARK) before")
+        write(paths[1], "$(Embody.C_MARK) before")
         @test_throws "not written by generate_c" generate_c(motor(), "controller"; folder)
-        @test read(paths[1], String) == "$(SimulationLink.C_MARK) before"
+        @test read(paths[1], String) == "$(Embody.C_MARK) before"
         @test basename.(generate_c(motor(), "controller"; folder, name = "speed control")) ==
               ["speed_control.h", "speed_control.c"]
         @test_throws "there is no folder" generate_c(motor(), "controller"; folder = joinpath(folder, "none"))

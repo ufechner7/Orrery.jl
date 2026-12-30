@@ -1,6 +1,6 @@
 # Use one model file in several places, each time with its own values.
 
-using SimulationLink
+using Embody
 
 # The file: a filter whose time constant is the variable `tau`.
 folder = mktempdir()

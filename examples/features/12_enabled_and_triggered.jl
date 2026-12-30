@@ -3,7 +3,7 @@
 # - "hold" is enabled: it adds up its input only while the signal `on` is above 0.
 # - "snapshot" is triggered: it copies its input once, each time `on` rises above 0.
 
-using SimulationLink
+using Embody
 
 adder = Model("adder")
 add!(adder, "u", Inport());

@@ -1,67 +1,79 @@
-# SimulationLink
+# Embody
 
-[![Tests](https://github.com/aryanptel/SimulationLink.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/aryanptel/SimulationLink.jl/actions/workflows/CI.yml)
-[![Documentation](https://img.shields.io/badge/docs-dev-blue.svg)](https://aryanptel.github.io/SimulationLink.jl/dev/)
+[![Tests](https://github.com/aryanptel/Embody.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/aryanptel/Embody.jl/actions/workflows/CI.yml)
+[![Documentation](https://img.shields.io/badge/docs-dev-blue.svg)](https://aryanptel.github.io/Embody.jl/dev/)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
 
-SimulationLink is a block-diagram simulator for control systems and flight dynamics, written in Julia. Draw a model
-in the graphical editor or build it in a script, then simulate it, trim it, linearise it, and generate C code for
-its controller.
+Embody is a Model-Based Design tool for modelling dynamic systems and designing controllers, written in Julia. Systems can be
+constructed as block diagrams in the graphical user interface or through scripts. The models are saved as TOML files, which can be used
+directly for simulation. In addition, eMBoDy offers built-in functionality for finding steady-state operating points, linearising
+models, and tuning and optimising controller gains. The tool also offers C code generation for sampled controllers. The models can be
+integrated with a wide range of Julia packages for optimisation, control and analysis.
 
-https://github.com/user-attachments/assets/3e8debde-e612-40c1-a052-c89047886f3e
+Today, eMBoDy focuses on control engineering and flight dynamics, and it suits other dynamic systems as well. The vision for this tool
+goes beyond these fields: future versions will encompass the modelling of other physical systems.
+
+https://github.com/user-attachments/assets/bd40aacd-8dd9-4a71-8ed3-7532f2f2788d
 
 ![The editor, with a motor speed controller and a plot of its result](docs/images/editor.jpg)
 
-## Features
+## Capabilities
 
-- Continuous and sampled blocks in one model, with vector signals, subsystems and models that use other models
-- Variable-step, stiff and fixed-step solvers, which stop exactly where a signal switches
-- Trim, linearisation, Bode plots and step responses
-- C code from sampled controllers, and a software-in-the-loop (SIL) test that compares it with the model
-- Real-time runs with a keyboard or joystick, and links to FlightGear, ArduPilot and other programs over UDP
-- A six degree of freedom aircraft, built from basic blocks, as an example
+- **Modelling.** Continuous and sampled blocks can be combined in one model, with support for vector signals, subsystems and references
+  to other models.
+- **Simulation.** Variable-step, stiff and fixed-step solvers are available. The solvers locate the exact time at which a signal switches.
+- **Analysis.** Built-in functionality for trim, linearisation, Bode plots and step responses.
+- **Controller tuning.** Controller gains tuning using NOMAD.jl to meet design requirements.
+- **C code generation.** C code generation capability, SIL/PIL verification tool.
+- **Real-time simulation.** Models can be simulated in real time, with links to FlightGear, ArduPilot and other programs over UDP.
 
-It is a Julia package: the editor opens from the Julia prompt, and everything it does is also available in code.
+Embody can be used through the graphical editor, through scripts, or through a combination of both. The editor opens in its own window
+from the Julia prompt. All of its functionality is also available as Julia functions, which suits scripts, automated tests and studies
+with many simulation runs.
 
 ## Install
 
-You need [Julia](https://julialang.org/downloads/) 1.10 or later. At the Julia prompt:
+Embody requires [Julia](https://julialang.org/downloads/) 1.10 or later. It can be installed from the Julia prompt:
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/aryanptel/SimulationLink.jl")
+Pkg.add(url = "https://github.com/aryanptel/Embody.jl")
 ```
 
-The first installation takes several minutes and about 1 GB of disk space.
+The first installation takes several minutes and requires about 1 GB of disk space.
 
-## A first run in the editor
+## Getting started with the editor
+
+The editor is opened from the Julia prompt:
 
 ```julia
-using SimulationLink
+using Embody
 open_editor()
 ```
 
-Pick **Examples → digital motor control** and press **Run**. A controller that samples every 10 ms brings a DC motor to
-100 rad/s. A load at 1 second slows the motor down, and the controller recovers. Double-click `motor` and `controller` to
-look inside, change `Kp` or `Ki` in the panel on the right, and run it again.
+Select **Examples → digital motor control** and press **Run**. The model consists of a DC motor and a digital controller with a sample
+time of 10 ms. The controller brings the motor to a speed of 100 rad/s. At 1 second, a load is applied to the motor, and the controller
+restores the speed. The `motor` and `controller` subsystems can be opened with a double-click. The gains `Kp` and `Ki` can be changed in
+the panel on the right, and their effect can be observed by running the model again.
 
-The editor shares its variables with the Julia prompt. A block can use any variable you define there, and after a run
-`out` holds the results:
+The editor shares its variables with the Julia prompt. Variables defined at the prompt can be used in any block, and the results of a
+simulation are available in the variable `out`:
 
 ```julia
 out.time
 out["speed.in"]         # the signal shown by the scope named "speed"
 ```
 
-The [user guide](docs/guide.md#your-first-model) builds a control loop from an empty diagram, step by step.
+The [Getting started](docs/guide/gettingStarted.md) guide describes how to construct a model from an empty diagram.
 
-## The same in code
+## Getting started with scripts
 
-A step at 1 second, fed into an integrator, gives a ramp:
+The same functionality is available through scripts. The following model applies a step at 1 second to an integrator, which produces a
+ramp:
 
 ```julia
-using SimulationLink
+using Embody
 
 model = Model("ramp")
 add!(model, "step", Step(time = 1))
@@ -72,17 +84,20 @@ result = simulate(model; stop = 5)
 result["x.out"][end]                    # 4.0
 
 open_editor(model)                      # the same model as a diagram
-save_model("ramp.toml", model)          # a readable text file, which works well with Git
+save_model("ramp.toml", model)          # a readable text file, suited to version control
 ```
 
-## Adding your own models
+## Extending the library
 
-- For one line of maths, use a `Formula` block, such as `0.5 * rho * V^2 * S`.
-- For a longer calculation, write a Julia function and name it in a `JuliaFunction` block.
-- To reuse a diagram, save it to a file and use that file in a `ModelReference` block.
-- For a block with its own states, define a new block type. [15_new_block.jl](examples/features/15_new_block.jl) shows how.
+The block library can be extended in four ways:
 
-## Blocks
+- **Mathematical expressions.** A `Formula` block evaluates a single expression, such as `0.5 * rho * V^2 * S`.
+- **Julia functions.** A `JuliaFunction` block calls a function written in Julia, for longer calculations.
+- **Reusable models.** A model saved as a file can be used in other models through a `ModelReference` block.
+- **New block types.** Blocks with their own states can be defined in Julia, as shown in
+  [15_new_block.jl](examples/features/15_new_block.jl).
+
+## Block library
 
 | Group | Blocks |
 |---|---|
@@ -98,47 +113,59 @@ save_model("ramp.toml", model)          # a readable text file, which works well
 | Viewing | `Scope`, `ToWorkspace` |
 | Flight | `Atmosphere`, `Gravity`, `FlightGear`, `FlightGearControls`, `ArduPilot` |
 | Live | `Keyboard`, `Joystick`, `UDPSend`, `UDPReceive` |
-| Your own | `Formula`, `JuliaFunction` |
+| User-defined | `Formula`, `JuliaFunction` |
 
 ## Documentation
 
-- [User guide](docs/guide.md): the editor, solvers, plotting, trimming, C code, and a table of MATLAB equivalents
-- [Examples](examples/features/README.md): one short script for each feature, and a menu to run them
+- [User guide](docs/guide.md): construction, simulation and analysis of models, from a first control loop to C code generation
+- [Examples](examples/features/README.md): a short script for each feature, and a menu to run them
 - [Block reference](docs/blocks.md): the ports and settings of every block
-- Design notes: [engine](docs/design/001-engine.md), [editor](docs/design/002-editor.md),
+- Design notes on the internal structure of the tool: [engine](docs/design/001-engine.md), [editor](docs/design/002-editor.md),
   [C code](docs/design/003-c-code.md), [real time and links](docs/design/004-live.md)
 
-## Limits
+For users familiar with MATLAB, the guide provides a [table of equivalent commands](docs/guide/analysis.md#for-matlab-users).
 
-This is an early version, and names and settings may still change. Algebraic loops are reported, not solved. The tests
-run on Windows and Linux, not on macOS, and do not cover the editor's page in the browser.
+## Status and limitations
 
-SimulationLink is meant for research, teaching and early design. It is not certified for producing flight software, so
-check its results before you rely on them.
+Embody is at an early stage of development, and names and settings may change in future versions. The current version has the following
+limitations:
 
-Planned next: more complete aircraft models (propulsion, actuators, sensors, wind), autopilots, Monte Carlo studies, and
-an example of the C code on a board.
+- Algebraic loops are detected and reported, but not solved. The error message names the blocks in the loop.
+- The `tune` function evaluates stability and margins at one operating point, and does not support models with several sample times.
+- C code generation is supported for sampled controllers only.
+- The automated tests run on Windows and Linux, but not on macOS. They cover only a small part of the editor's user interface.
+- Embody is intended for research, teaching and early design. It is not certified for the development of flight software, and its results
+  should be verified before use.
+
+The planned developments include more complete aircraft models (propulsion, actuators, sensors and wind), autopilots, Monte Carlo studies,
+and an example of the generated C code running on a board.
 
 ## Contributing
 
-Bug reports and ideas are welcome as [issues](https://github.com/aryanptel/SimulationLink.jl/issues). To work on the code,
-clone the repository and run in its folder:
+Bug reports, questions and suggestions are welcome as [issues](https://github.com/aryanptel/Embody.jl/issues). To set up a development
+environment, clone the repository and run the following commands in its folder:
 
 ```
 julia --project=. -e "using Pkg; Pkg.instantiate()"
 julia --project=. -e "using Pkg; Pkg.test()"
 ```
 
-- The editor's page is plain JavaScript in `editor/`. Change a file and reload the window.
-- After changing the settings of a block, run `julia --project=. docs/make_blocks.jl` to update the block reference.
-- Format the code with JuliaFormatter: `using JuliaFormatter; format(".")`.
-- Variables are in camelCase, types in CamelCase, and functions and options in lower case with `_`. Inside the code, a
-  variable that holds a physical quantity ends in its unit, such as `altitude_m` or `speed_mps`. Options, ports and
-  settings have plain names, with the unit in their help.
+The scripts `bin/install` and `bin/run_julia` perform the same steps with tested package versions, for Julia 1.13 and 1.14. They require
+Bash, and their options are described by `--help`.
+
+The following conventions apply to the code:
+
+- The user interface of the editor is written in plain JavaScript, in the folder `editor/`. Changes take effect when the window is
+  reloaded.
+- After a change to the settings of a block, the block reference is updated with `julia --project=. docs/make_blocks.jl`.
+- The code is formatted with JuliaFormatter: `using JuliaFormatter; format(".")`.
+- Variables are written in camelCase, types in CamelCase, and functions and options in lower case with `_`. Inside the code, variables
+  that hold a physical quantity end in their unit, such as `altitude_m` or `speed_mps`. Options, ports and settings have plain names, and
+  their help text states the unit.
 
 ## Author and licence
 
-SimulationLink is made by [Aryan Patel](https://aryanptel.github.io/) and has the [MIT licence](LICENSE).
+Embody is developed by [Aryan Patel](https://aryanptel.github.io/) and released under the [MIT licence](LICENSE).
 
-It is an independent project, not connected with or endorsed by MathWorks. MATLAB and Simulink® are registered
-trademarks of The MathWorks, Inc.
+It is an independent project and is not affiliated with or endorsed by MathWorks. MATLAB and Simulink® are registered trademarks of
+The MathWorks, Inc.

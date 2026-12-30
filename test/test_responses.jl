@@ -1,6 +1,6 @@
 module TestResponses
 
-using SimulationLink, Test
+using Embody, Test
 
 function state_space(A, B, C, D = zeros(size(C, 1), size(B, 2)); period = 0.0)
     LinearModel(A, B, C, D, period,
@@ -120,7 +120,7 @@ end
 end
 
 @testset "against a run of the full model" begin
-    model = load_model(joinpath(pkgdir(SimulationLink), "examples", "aircraft_trim_harness.toml"))
+    model = load_model(joinpath(pkgdir(Embody), "examples", "aircraft_trim_harness.toml"))
     spec = operspec(model)
     spec.states["aircraft/altitude"].known = true
     spec.outputs["speed"].y = 60

@@ -1,0 +1,26 @@
+name: Editor page
+
+# Tests the page of the editor in Chrome, which the machine has already.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["editor/**", "src/**", "test/page/**", ".github/workflows/Editor.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1"
+      - uses: julia-actions/cache@v2
+      - run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+      - run: npm install --no-save playwright-core@1
+      - run: julia --project=. test/page/run.jl

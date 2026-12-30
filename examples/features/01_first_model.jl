@@ -2,7 +2,7 @@
 #
 # A motor gets a voltage at 1 second and speeds up:   step -> motor -> scope
 
-using SimulationLink
+using Embody
 
 motor = Model("motor")
 add!(motor, "voltage", Step(; time = 1, after = 12))

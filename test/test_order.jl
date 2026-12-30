@@ -1,14 +1,14 @@
 module OrderTests
 
-using SimulationLink, Test
+using Embody, Test
 
 # One output and several inputs, each with a chosen feedthrough.
 struct Node <: AbstractBlock
     ft::Tuple
 end
-SimulationLink.inports(block::Node) = ntuple(i -> Port(Symbol(:in, i)), length(block.ft))
-SimulationLink.outports(::Node) = (Port(:out),)
-SimulationLink.feedthrough(block::Node) = block.ft
+Embody.inports(block::Node) = ntuple(i -> Port(Symbol(:in, i)), length(block.ft))
+Embody.outports(::Node) = (Port(:out),)
+Embody.feedthrough(block::Node) = block.ft
 
 function build(blocks, connections)
     model = Model("test")

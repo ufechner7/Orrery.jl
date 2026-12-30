@@ -1,6 +1,6 @@
 # Run a model in step with the clock, and exchange data with another program over the network.
 # Here the "other program" is a second model: a controller that knows the tank only by its messages.
-using SimulationLink
+using Embody
 
 tank = Model("tank")
 add!(tank, "valve", UDPReceive(5010; period = 0.05))

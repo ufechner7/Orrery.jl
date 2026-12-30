@@ -1,8 +1,8 @@
 module BasicBlockTests
 
-using SimulationLink, LinearAlgebra, Test
-using SimulationLink: inports, outports, feedthrough, initial_continuous, outputs!,
-                      derivatives!
+using Embody, LinearAlgebra, Test
+using Embody: inports, outports, feedthrough, initial_continuous, outputs!,
+              derivatives!
 
 # Evaluate a block with one output, for number type T.
 function output(block, inputs...; x = initial_continuous(block), T = Float64)

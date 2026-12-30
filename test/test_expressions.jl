@@ -1,8 +1,8 @@
 module ExpressionTests
 
-using SimulationLink, Test
-using SimulationLink: evaluate_expression, expression_names, parse_document,
-                      format_document, NotDefined
+using Embody, Test
+using Embody: evaluate_expression, expression_names, parse_document,
+              format_document, NotDefined
 
 function value(text; variables...)
     evaluate_expression(
@@ -52,7 +52,7 @@ end
     size = { expr = "n" }
     """)
     model = load_model(path)
-    @test length(SimulationLink.inports(model.blocks[1])) == 2
+    @test length(Embody.inports(model.blocks[1])) == 2
     @test model.blocks[2].seed == 6 && model.blocks[2].size == (3,)
 end
 

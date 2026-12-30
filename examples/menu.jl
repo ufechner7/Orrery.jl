@@ -1,7 +1,7 @@
 # A menu to run the examples. At the Julia prompt:
 #
-#   using SimulationLink
-#   include(joinpath(pkgdir(SimulationLink), "examples", "menu.jl"))
+#   using Embody
+#   include(joinpath(pkgdir(Embody), "examples", "menu.jl"))
 #
 # After starting Julia with bin/run_julia, `menu()` does the same. From a terminal, in the root folder:
 #
@@ -12,7 +12,7 @@
 # After an example, the menu offers to show the block diagrams of its models in the editor.
 
 using REPL.TerminalMenus: RadioMenu, request
-using SimulationLink: SimulationLink, Model, load_model, open_editor
+using Embody: Embody, Model, load_model, open_editor
 
 const EXAMPLES_FOLDER = @__DIR__
 
@@ -58,7 +58,7 @@ end
 
 can_show(value) = false
 # A model with a block type that is not registered has no diagram.
-can_show(model::Model) = succeeds(() -> SimulationLink.current_drawing!(model))
+can_show(model::Model) = succeeds(() -> Embody.current_drawing!(model))
 # Some other files, such as a saved state, are TOML too.
 can_show(path::String) = endswith(path, ".toml") && isfile(path) && succeeds(() -> load_model(path))
 

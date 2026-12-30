@@ -1,4 +1,4 @@
-name = "SimulationLink"
+name = "Embody"
 uuid = "33b00003-9b64-4d13-a48c-3241dd56351c"
 version = "0.1.0"
 authors = ["Aryan Patel"]
@@ -21,8 +21,16 @@ Sockets = "6462fe0b-24de-5631-8697-dd941f90decc"
 StableRNGs = "860ef19b-820b-49d6-a774-d7a799459cd3"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 
+[weakdeps]
+NOMAD = "02130f1c-4665-5b79-af82-ff1385104aa0"
+RobustAndOptimalControl = "21fd56a4-db03-40ee-82ee-a87907bee541"
+
+[extensions]
+TuningExt = ["NOMAD", "RobustAndOptimalControl"]
+
 [compat]
 Aqua = "0.8"
+Distributed = "1"
 GLFW = "4"
 Geodesy = "1.2.0"
 HTTP = "2.18.0"
@@ -30,12 +38,15 @@ ISAtmosphere = "0.2.5"
 InteractiveUtils = "1"
 JSON = "1.14.0"
 LinearAlgebra = "1"
+NOMAD = "3"
 NonlinearSolveFirstOrder = "2.11.3"
 OrdinaryDiffEqRosenbrock = "2.9.4"
 OrdinaryDiffEqTsit5 = "2.2.1"
 PrecompileTools = "1.2"
+REPL = "1"
 Random = "1"
 RecipesBase = "1.3"
+RobustAndOptimalControl = "0.4.57"
 SciMLBase = "3.63.6"
 Sockets = "1"
 StableRNGs = "1"
@@ -45,8 +56,12 @@ julia = "1.10"
 
 [extras]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
 InteractiveUtils = "b77e0a4c-d291-57a0-90e8-8db25a27a240"
+NOMAD = "02130f1c-4665-5b79-af82-ff1385104aa0"
+REPL = "3fa0cd96-eef1-5676-8a61-b3b8758bbffb"
+RobustAndOptimalControl = "21fd56a4-db03-40ee-82ee-a87907bee541"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Aqua", "InteractiveUtils", "Test"]
+test = ["Aqua", "Distributed", "InteractiveUtils", "NOMAD", "REPL", "RobustAndOptimalControl", "Test"]

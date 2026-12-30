@@ -1,8 +1,8 @@
 module LineariseTests
 
-using SimulationLink, Test
+using Embody, Test
 using LinearAlgebra: eigvals, exp, I
-using SimulationLink: is_stable
+using Embody: is_stable
 
 function build(blocks, connections)
     model = Model("test")
@@ -98,15 +98,15 @@ end
 end
 
 @testset "predicts what the full model does" begin
-    demo = load_model(joinpath(pkgdir(SimulationLink), "examples", "digital_motor_control.toml"))
+    demo = load_model(joinpath(pkgdir(Embody), "examples", "digital_motor_control.toml"))
     point = trim(demo; time = 2)
     system = linearise(demo, "load.out", ["motor.speed", "controller.voltage"]; at = point)
     @test is_stable(system) && length(system.states) == 3
     # Change the load slightly at a sample, and compare every later sample.
-    doc = SimulationLink.document(demo)
+    doc = Embody.document(demo)
     push!(only(b for b in doc["blocks"] if b["name"] == "load"),
         "before" => 0.2, "after" => 0.21, "time" => 2.0)
-    changed, problems = SimulationLink.build_model(doc)
+    changed, problems = Embody.build_model(doc)
     @test isempty(problems)
     result = simulate(changed; from = trim(changed; time = 1.9), start = 1.9,
         stop = 2.5, reltol = 1e-10, abstol = 1e-11)

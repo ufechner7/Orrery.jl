@@ -2,7 +2,7 @@
 #
 # The controller runs every 10 ms. Its target passes a filter that runs every 50 ms.
 
-using SimulationLink
+using Embody
 
 model = Model("digital")
 add!(model, "target", Step(; time = 0.2, after = 100))

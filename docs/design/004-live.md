@@ -1,4 +1,4 @@
-# Saved state, real time, and links to other programs
+# Design note 004: saved state, real time and links
 
 ## Expressions in settings
 

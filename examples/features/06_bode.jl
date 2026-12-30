@@ -3,7 +3,7 @@
 # A PI controller, an elevator actuator, and the pitch rate response of an aircraft, in series.
 # Between "error" and "pitch_rate" this is the open loop.
 
-using SimulationLink
+using Embody
 
 model = Model("pitch_rate_loop")
 add!(model, "error", Inport())

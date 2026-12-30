@@ -1,5 +1,5 @@
 # Calculations in the settings of a model file, and a body that falls through the real atmosphere.
-using SimulationLink
+using Embody
 
 file = joinpath(mktempdir(), "fall.toml")
 write(file, """

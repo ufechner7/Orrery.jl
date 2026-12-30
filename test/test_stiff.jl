@@ -1,6 +1,6 @@
 module TestStiff
 
-using SimulationLink, Test
+using Embody, Test
 
 function build(blocks, connections)
     model = Model("test")

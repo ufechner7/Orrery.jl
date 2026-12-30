@@ -1,6 +1,6 @@
 module TagTests
 
-using SimulationLink, Test
+using Embody, Test
 
 function connect_all!(model, connections...)
     (foreach(connection -> connect!(model, connection), connections); model)
@@ -171,12 +171,12 @@ end
         "blocks" => Any[block("c", "Constant"), block("g", "Goto"; tag = "v"),
             block("f", "From"; tag = "w"), block("s", "Scope")],
         "connections" => Any[wire("c.out", "g.in"), wire("f.out", "s.in")])
-    found = only(SimulationLink.check_document(doc).problems)
+    found = only(Embody.check_document(doc).problems)
     @test found.level == "error" && found.blocks == ["f"] &&
           occursin("no Goto block has the tag `w`", found.message)
     doc["blocks"][3]["tag"] = "v"
-    @test isempty(SimulationLink.check_document(doc).problems)
-    @test only(only(SimulationLink.describe_scopes(loop(true))).signals).label == "speed"
+    @test isempty(Embody.check_document(doc).problems)
+    @test only(only(Embody.describe_scopes(loop(true))).signals).label == "speed"
 end
 
 end

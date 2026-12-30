@@ -1,8 +1,8 @@
 module ReferenceTests
 
-using SimulationLink, Test
-using SimulationLink: Place, build_model, check_document, read_document, start_editor,
-                      open_reference, run_document
+using Embody, Test
+using Embody: Place, build_model, check_document, read_document, start_editor,
+              open_reference, run_document
 
 mktempdir() do folder
     function file(name, text)
@@ -76,7 +76,7 @@ mktempdir() do folder
             "no variable named `nowhere`")
         fails(use("parts/engine.toml"; more = ", variables = 3"), "expected names")
         write(joinpath(folder, "notes.toml"), "a = 1")
-        fails(use("notes.toml"), "`notes.toml`: this is not a SimulationLink model")
+        fails(use("notes.toml"), "`notes.toml`: this is not an Embody model")
         file("bad.toml",
             """name = "bad"\nblocks = [{ name = "g", type = "Gain", size = "x" }, { name = "h", type = "Nothing" }]""")
         fails(use("bad.toml"), "in `bad.toml`: block `g`")
@@ -93,7 +93,7 @@ mktempdir() do folder
     @testset "in the editor" begin
         session = start_editor(main)
         try
-            place = SimulationLink.get_place(session, Dict{String, Any}())
+            place = Embody.get_place(session, Dict{String, Any}())
             doc = read_document(main)
             checked = check_document(doc, nothing, place)
             @test isempty(checked.problems) &&

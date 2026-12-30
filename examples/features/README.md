@@ -3,8 +3,8 @@
 Each file is short, stands on its own, and prints its result. Choose one from a menu at the Julia prompt:
 
 ```julia
-using SimulationLink
-include(joinpath(pkgdir(SimulationLink), "examples", "menu.jl"))
+using Embody
+include(joinpath(pkgdir(Embody), "examples", "menu.jl"))
 ```
 
 If you started Julia with `bin/run_julia`, type `menu()` instead. After an example, its variables are in the module
@@ -14,8 +14,8 @@ the larger examples named below the table.
 Or run one directly:
 
 ```julia
-using SimulationLink
-include(joinpath(pkgdir(SimulationLink), "examples", "features", "04_trim.jl"))
+using Embody
+include(joinpath(pkgdir(Embody), "examples", "features", "04_trim.jl"))
 ```
 
 At the prompt, most also open a window with plots. From a terminal, `julia 04_trim.jl` only prints.
@@ -44,6 +44,7 @@ At the prompt, most also open a window with plots. From a terminal, `julia 04_tr
 | [20_expressions_and_air.jl](20_expressions_and_air.jl) | Calculations in settings, the atmosphere and gravity |
 | [21_real_time.jl](21_real_time.jl) | Run in **real time** and exchange data with another program |
 | [22_external_simulator.jl](22_external_simulator.jl) | Use a simulator with its own solver as a block |
+| [23_tune.jl](23_tune.jl) | **Tune** the gains of a controller to meet goals. Needs two more packages |
 
 Processor-in-the-loop (PIL) tests, on a real board, are not possible yet.
 

@@ -2,7 +2,7 @@
 #
 # The pendulum here is not linear: angle'' = -(g / l) sin(angle) - 0.5 angle' + torque
 
-using SimulationLink
+using Embody
 
 model = Model("pendulum")
 add!(model, "torque", Inport())

@@ -1,12 +1,12 @@
 [deps]
 AWESolvers = "d190181b-72f0-4db7-9fad-ca25be055eec"
-SimulationLink = "33b00003-9b64-4d13-a48c-3241dd56351c"
+Embody = "33b00003-9b64-4d13-a48c-3241dd56351c"
 SingleLineKites = "8fb11811-b54a-4904-ac56-dae816e2b26e"
 SymbolicAWEModels2 = "67ba791c-7b7e-4b8d-8a4d-4d4310d1fb4d"
 
 [sources]
 AWESolvers = {rev = "6f30ae02ffe70e3d0317611d31c12f12f0d81573", subdir = "lib/AWESolvers", url = "https://github.com/ufechner7/SymbolicAWEModels2.jl"}
-SimulationLink = {path = "../.."}
+Embody = {path = "../.."}
 SingleLineKites = {rev = "f52df1dcf8f2e7013e380383c0261c7326e78611", url = "https://github.com/ufechner7/SingleLineKites.jl"}
 SymbolicAWEModels2 = {rev = "6f30ae02ffe70e3d0317611d31c12f12f0d81573", url = "https://github.com/ufechner7/SymbolicAWEModels2.jl"}
 

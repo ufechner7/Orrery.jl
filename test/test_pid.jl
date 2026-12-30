@@ -1,6 +1,6 @@
 module TestPID
 
-using SimulationLink, Test
+using Embody, Test
 using LinearAlgebra: I
 
 function build(blocks, connections)
@@ -22,10 +22,10 @@ const METHODS = ("back-calculation", "clamping", "none")
           (@. 2 * result.time + 1.5 * result.time^2 + 0.5 * (1 - exp(-20 * result.time))) atol = 1e-5
 
     # Parts that are not used have no state, and only P and D act at once.
-    states(block) = length(SimulationLink.initial_continuous(block))
+    states(block) = length(Embody.initial_continuous(block))
     @test map(states, (PID(1), PID(1, 1), PID(1, 0, 1), PID(0, 1, 1))) == (0, 1, 1, 2)
-    @test SimulationLink.feedthrough(PID(0, 1)) == (false,) &&
-          SimulationLink.feedthrough(PID(0, 0, 1)) == (true,)
+    @test Embody.feedthrough(PID(0, 1)) == (false,) &&
+          Embody.feedthrough(PID(0, 0, 1)) == (true,)
 end
 
 @testset "sampled" begin

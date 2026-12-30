@@ -1,8 +1,8 @@
 # Writes docs/blocks.md from what the package knows about its blocks. Run it after changing one:
 #
 #   julia --project=. docs/make_blocks.jl
-using SimulationLink
-using SimulationLink: LIBRARY, describe_size, inports, outports, toml_value
+using Embody
+using Embody: LIBRARY, describe_size, inports, outports, toml_value
 
 function block_reference()
     io = IOBuffer()

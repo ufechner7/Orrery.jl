@@ -1,7 +1,7 @@
 # This file is machine-generated - editing it directly is not advised
 
 environment_id = "33b00003-9b64-4d13-a48c-3241dd56351c"
-environment_name = "SimulationLink"
+environment_name = "Embody"
 julia_version = "1.14.0-rc2"
 manifest_format = "2.2"
 project_hash = "2967840979b691fe2f521b874456415e4cf1ebbd"
@@ -1901,13 +1901,13 @@ version = "1.11.0"
     [deps.Serialization.julia]
     edition = "1.14"
 
-[[deps.SimulationLink]]
+[[deps.Embody]]
 deps = ["GLFW", "Geodesy", "HTTP", "ISAtmosphere", "InteractiveUtils", "JSON", "LinearAlgebra", "NonlinearSolveFirstOrder", "OrdinaryDiffEqRosenbrock", "OrdinaryDiffEqTsit5", "PrecompileTools", "Random", "RecipesBase", "SciMLBase", "Sockets", "StableRNGs", "TOML"]
 path = "."
 uuid = "33b00003-9b64-4d13-a48c-3241dd56351c"
 version = "0.1.0"
 
-    [deps.SimulationLink.julia]
+    [deps.Embody.julia]
     edition = "1.13"
 
 [[deps.Sobol]]

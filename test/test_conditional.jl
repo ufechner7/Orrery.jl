@@ -1,6 +1,6 @@
 module ConditionalTests
 
-using SimulationLink, Test
+using Embody, Test
 
 function connect_all!(model, connections...)
     (foreach(connection -> connect!(model, connection), connections); model)
@@ -30,8 +30,8 @@ end
 struct OfTime <: AbstractBlock
     f::Function
 end
-SimulationLink.outports(::OfTime) = (Port(:out),)
-SimulationLink.outputs!(y, block::OfTime, x, z, u, t) = (y[1][] = block.f(t); nothing)
+Embody.outports(::OfTime) = (Port(:out),)
+Embody.outputs!(y, block::OfTime, x, z, u, t) = (y[1][] = block.f(t); nothing)
 
 # On from 1 to 2, from 3 to 4, and so on.
 pulse() = OfTime(t -> -sin(pi * t))
